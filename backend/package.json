@@ -1,0 +1,16 @@
+{
+  "name": "sapscanner-backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "db:migrate": "node scripts/migrate.js",
+    "start": "node server.js",
+    "test": "node tests/health.test.js && node tests/auth.test.js",
+    "lint": "node --check app.js && node --check server.js && node --check db/postgres.js && node --check scripts/migrate.js && node --check tests/health.test.js && node --check tests/auth.test.js"
+  },
+  "dependencies": {
+    "express": "^5.2.1",
+    "pg": "^8.16.3"
+  }
+}

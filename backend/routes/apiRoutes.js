@@ -1,0 +1,46 @@
+import { Router } from "express";
+
+import {
+  publishNotification,
+  showAdminSummary,
+  showPushConfig,
+  subscribeToPush,
+  updatePolicy,
+} from "../controllers/adminController.js";
+import { showAppInfo } from "../controllers/appController.js";
+import {
+  loginGoogle,
+  loginPassword,
+  requireAuth,
+  showAuthConfig,
+  showMe,
+  showPlans,
+  signUpEmail,
+  signUpPhone,
+} from "../controllers/authController.js";
+import { showHealth } from "../controllers/healthController.js";
+import { showMonetizationConfig } from "../controllers/monetizationController.js";
+import { downloadFile, listFiles, uploadFile } from "../controllers/storageController.js";
+
+const router = Router();
+
+router.get("/health", showHealth);
+router.get("/app", showAppInfo);
+router.get("/auth/config", showAuthConfig);
+router.post("/auth/signup/email", signUpEmail);
+router.post("/auth/signup/phone", signUpPhone);
+router.post("/auth/login", loginPassword);
+router.post("/auth/google", loginGoogle);
+router.get("/auth/me", requireAuth, showMe);
+router.get("/plans", showPlans);
+router.get("/monetization/config", showMonetizationConfig);
+router.get("/storage/files", requireAuth, listFiles);
+router.post("/storage/files", requireAuth, uploadFile);
+router.get("/storage/files/:id/content", requireAuth, downloadFile);
+router.get("/admin/summary", showAdminSummary);
+router.put("/admin/update-policy", updatePolicy);
+router.post("/admin/notifications", publishNotification);
+router.get("/notifications/config", showPushConfig);
+router.post("/notifications/subscribe", subscribeToPush);
+
+export default router;

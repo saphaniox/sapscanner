@@ -1,0 +1,73 @@
+import { Link, useRouterState } from "@tanstack/react-router";
+import { Clock, Files, FileArchive, Grid2x2, Home, ScanLine, Settings } from "lucide-react";
+import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
+
+const TABS = [
+  { to: "/", label: "Home", icon: Home },
+  { to: "/recent", label: "Recent", icon: Clock },
+  { to: "/compress", label: "Compress", icon: FileArchive },
+  { to: "/files", label: "Files", icon: Files },
+  { to: "/tools", label: "Tools", icon: Grid2x2 },
+  { to: "/settings", label: "Settings", icon: Settings },
+] as const;
+
+/** Shared chrome for every screen: sticky title bar plus the bottom tab bar. */
+export function MobileShell({
+  title,
+  subtitle,
+  action,
+  children,
+}: {
+  title: string;
+  subtitle?: string | undefined;
+  action?: ReactNode | undefined;
+  children: ReactNode;
+}) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+  return (
+    <div className="min-h-screen bg-background pb-24">
+      <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 py-4">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="steel-gradient flex size-8 items-center justify-center rounded-lg text-surface-dark-foreground">
+                <ScanLine className="size-4" />
+              </span>
+              <h1 className="truncate text-xl font-semibold tracking-tight">{title}</h1>
+            </div>
+            {subtitle ? (
+              <p className="mt-1 truncate text-xs text-muted-foreground">{subtitle}</p>
+            ) : null}
+          </div>
+          {action}
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-4xl px-4 py-5">{children}</main>
+
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur">
+        <ul className="mx-auto flex max-w-4xl">
+          {TABS.map((tab) => {
+            const active = tab.to === "/" ? pathname === "/" : pathname.startsWith(tab.to);
+            return (
+              <li key={tab.to} className="flex-1">
+                <Link
+                  to={tab.to}
+                  className={cn(
+                    "flex flex-col items-center gap-1 py-3 text-[11px] font-medium transition-colors",
+                    active ? "text-primary" : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <tab.icon className="size-5" />
+                  {tab.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </div>
+  );
+}

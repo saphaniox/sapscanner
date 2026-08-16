@@ -1,0 +1,65 @@
+{
+  "name": "SapScanner",
+  "short_name": "SapScanner",
+  "description": "Scan, read and edit documents entirely on your device.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "portrait-primary",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "share_target": {
+    "action": "/open",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        { "name": "file", "accept": ["application/pdf", "image/*", "text/plain"] }
+      ]
+    }
+  },
+  "file_handlers": [
+    {
+      "action": "/open",
+      "accept": {
+        "application/pdf": [".pdf"],
+        "image/jpeg": [".jpg", ".jpeg"],
+        "image/png": [".png"],
+        "image/webp": [".webp"],
+        "text/plain": [".txt", ".md", ".csv"]
+      }
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Scan document",
+      "short_name": "Scan",
+      "description": "Open the SapScanner camera",
+      "url": "/scan",
+      "icons": [{ "src": "/icon-512.png", "sizes": "512x512" }]
+    },
+    {
+      "name": "Recent documents",
+      "short_name": "Recent",
+      "description": "Open recent SapScanner scans",
+      "url": "/recent",
+      "icons": [{ "src": "/icon-512.png", "sizes": "512x512" }]
+    },
+    {
+      "name": "Settings",
+      "short_name": "Settings",
+      "description": "Open SapScanner settings",
+      "url": "/settings",
+      "icons": [{ "src": "/icon-512.png", "sizes": "512x512" }]
+    }
+  ]
+}
