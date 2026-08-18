@@ -8,6 +8,7 @@ import {
   FolderInput,
   Loader2,
   Lock,
+  Maximize2,
   Printer,
   Share2,
   Upload,
@@ -26,6 +27,7 @@ import {
   takeSharedFile,
   type OpenedDoc,
 } from "@/controllers/viewer";
+import { FullscreenDocumentViewer } from "@/components/scanner/FullscreenDocumentViewer";
 import { downloadBlob, printBlob } from "@/controllers/pdf";
 import { createDoc, saveDoc } from "@/models/document";
 import { newId } from "@/models/types";
@@ -43,13 +45,17 @@ export function ViewerView() {
   const [page, setPage] = useState(0);
   const [zoom, setZoom] = useState(1);
   const [text, setText] = useState<string | null>(null);
+  const [fullscreenOpen, setFullscreenOpen] = useState(false);
 
   const load = useCallback(async (next: File, pass?: string) => {
     setBusy(true);
     setStatus("Opening…");
     setText(null);
     try {
-      const opened = await openFile(next, pass ? { password: pass, onProgress: setStatus } : { onProgress: setStatus });
+      const opened = await openFile(
+        next,
+        pass ? { password: pass, onProgress: setStatus } : { onProgress: setStatus },
+      );
       setFile(next);
       setDoc(opened);
       setPage(0);
@@ -114,7 +120,9 @@ export function ViewerView() {
         setText(doc.text ?? "");
       } else {
         const { recognise } = await import("@/controllers/ocr");
-        setText(await recognise(doc!.pages[page]!.image, (pct) => setStatus(`Reading text ${pct}%`)));
+        setText(
+          await recognise(doc!.pages[page]!.image, (pct) => setStatus(`Reading text ${pct}%`)),
+        );
       }
     } catch {
       toast.error("Could not extract text");
@@ -131,6 +139,20 @@ export function ViewerView() {
       await nav.share({ files: [file], title: file.name }).catch(() => undefined);
     } else {
       downloadBlob(file, file.name);
+    }
+  }
+
+  async function openFullscreenPreview() {
+    setFullscreenOpen(true);
+    if (typeof document !== "undefined" && !document.fullscreenElement) {
+      await document.documentElement.requestFullscreen?.().catch(() => undefined);
+    }
+  }
+
+  async function closeFullscreenPreview() {
+    setFullscreenOpen(false);
+    if (typeof document !== "undefined" && document.fullscreenElement) {
+      await document.exitFullscreen().catch(() => undefined);
     }
   }
 
@@ -207,7 +229,12 @@ export function ViewerView() {
         <>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <span className="mr-auto truncate text-sm font-medium">{doc.name}</span>
-            <Button size="sm" variant="secondary" onClick={saveToLibrary} disabled={!doc.pages.length}>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={saveToLibrary}
+              disabled={!doc.pages.length}
+            >
               <FolderInput className="size-4" /> Save
             </Button>
             <Button size="sm" variant="secondary" onClick={grabText}>
@@ -219,11 +246,12 @@ export function ViewerView() {
             <Button size="sm" variant="secondary" onClick={share}>
               <Share2 className="size-4" /> Share
             </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => file && downloadBlob(file, file.name)}
-            >
+            {doc.pages.length ? (
+              <Button size="sm" variant="secondary" onClick={() => void openFullscreenPreview()}>
+                <Maximize2 className="size-4" /> Full screen
+              </Button>
+            ) : null}
+            <Button size="sm" variant="ghost" onClick={() => file && downloadBlob(file, file.name)}>
               <Download className="size-4" />
             </Button>
           </div>
@@ -257,11 +285,21 @@ export function ViewerView() {
                   <ChevronRight className="size-4" />
                 </Button>
                 <span className="ml-auto flex items-center gap-1">
-                  <Button size="icon" variant="ghost" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    aria-label="Zoom out"
+                    onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}
+                  >
                     <ZoomOut className="size-4" />
                   </Button>
                   {Math.round(zoom * 100)}%
-                  <Button size="icon" variant="ghost" aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(4, z + 0.25))}>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    aria-label="Zoom in"
+                    onClick={() => setZoom((z) => Math.min(4, z + 0.25))}
+                  >
                     <ZoomIn className="size-4" />
                   </Button>
                 </span>
@@ -285,6 +323,17 @@ export function ViewerView() {
               <p className="text-sm font-semibold">Extracted text</p>
               <pre className="mt-2 max-h-64 overflow-auto text-xs whitespace-pre-wrap">{text}</pre>
             </div>
+          ) : null}
+
+          {doc.pages.length ? (
+            <FullscreenDocumentViewer
+              open={fullscreenOpen}
+              title={doc.name}
+              pages={doc.pages}
+              page={page}
+              onPageChange={setPage}
+              onClose={() => void closeFullscreenPreview()}
+            />
           ) : null}
         </>
       ) : null}

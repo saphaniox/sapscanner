@@ -7,6 +7,7 @@ import {
   Copy,
   Download,
   Loader2,
+  Maximize2,
   RotateCw,
   ScanText,
   Scissors,
@@ -18,6 +19,7 @@ import { ConfirmDeleteButton } from "@/components/ConfirmDeleteButton";
 import { AnnotationLayer } from "@/components/scanner/AnnotationLayer";
 import { AppShell } from "@/components/scanner/AppShell";
 import { ExportDialog } from "@/components/scanner/ExportDialog";
+import { FullscreenDocumentViewer } from "@/components/scanner/FullscreenDocumentViewer";
 import { SignaturePad } from "@/components/scanner/SignaturePad";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -67,6 +69,7 @@ function DocumentRoute() {
   const [busy, setBusy] = useState(false);
   const [ocrProgress, setOcrProgress] = useState<number | null>(null);
   const [batchOcr, setBatchOcr] = useState<string | null>(null);
+  const [fullscreenOpen, setFullscreenOpen] = useState(false);
 
   useEffect(() => {
     getDoc(docId).then((found) => {
@@ -235,6 +238,20 @@ function DocumentRoute() {
     toast.success("Drag the signature into place, then press Apply");
   }
 
+  async function openFullscreenPreview() {
+    setFullscreenOpen(true);
+    if (typeof document !== "undefined" && !document.fullscreenElement) {
+      await document.documentElement.requestFullscreen?.().catch(() => undefined);
+    }
+  }
+
+  async function closeFullscreenPreview() {
+    setFullscreenOpen(false);
+    if (typeof document !== "undefined" && document.fullscreenElement) {
+      await document.exitFullscreen().catch(() => undefined);
+    }
+  }
+
   if (loading) {
     return (
       <AppShell>
@@ -283,6 +300,9 @@ function DocumentRoute() {
             onClick={() => downloadImage(page.image, `${doc.title}-${active + 1}`)}
           >
             <Download className="size-4" /> JPG
+          </Button>
+          <Button variant="secondary" onClick={() => void openFullscreenPreview()}>
+            <Maximize2 className="size-4" /> Full screen
           </Button>
           <ExportDialog doc={doc} />
         </div>
@@ -333,7 +353,7 @@ function DocumentRoute() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_260px]">
         <div className="space-y-4">
-          <div className="panel overflow-hidden bg-surface-dark p-3">
+          <div className="panel relative overflow-hidden bg-surface-dark p-3">
             <AnnotationLayer
               image={page.image}
               alt={`Page ${active + 1}`}
@@ -341,10 +361,23 @@ function DocumentRoute() {
               onChange={setAnnotations}
               onCommit={commitAnnotations}
             />
+            <Button
+              size="sm"
+              variant="secondary"
+              className="absolute right-4 top-4 bg-background/90 shadow-sm"
+              onClick={() => void openFullscreenPreview()}
+            >
+              <Maximize2 className="size-4" /> Full screen
+            </Button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="secondary" size="sm" onClick={() => movePage(-1)} disabled={active === 0}>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => movePage(-1)}
+              disabled={active === 0}
+            >
               <ChevronLeft className="size-4" /> Move left
             </Button>
             <Button
@@ -430,9 +463,7 @@ function DocumentRoute() {
                   max={100}
                   step={5}
                   disabled={busy}
-                  onValueCommit={([v]) =>
-                    updatePage({ adjust: { ...adjust, [key]: v ?? 0 } })
-                  }
+                  onValueCommit={([v]) => updatePage({ adjust: { ...adjust, [key]: v ?? 0 } })}
                   onValueChange={([v]) =>
                     setDoc({
                       ...doc,
@@ -462,42 +493,42 @@ function DocumentRoute() {
                 {annotations.map((a) => {
                   if (a.type === "text") {
                     return (
-                    <div key={a.id} className="flex gap-2">
-                      <Input
-                        value={a.value}
-                        onChange={(e) =>
-                          setAnnotations(
-                            annotations.map((x) =>
-                              x.id === a.id ? { ...x, value: e.target.value } : x,
-                            ),
-                          )
-                        }
-                        className="h-9 text-sm"
-                        aria-label="Annotation text"
-                      />
-                      <input
-                        type="color"
-                        value={a.color}
-                        aria-label="Annotation colour"
-                        onChange={(e) =>
-                          setAnnotations(
-                            annotations.map((x) =>
-                              x.id === a.id ? { ...x, color: e.target.value } : x,
-                            ),
-                          )
-                        }
-                        className="h-9 w-10 rounded-md border border-input bg-card"
-                      />
-                      <ConfirmDeleteButton
-                        size="icon"
-                        aria-label="Delete annotation"
-                        title="Delete this annotation?"
-                        description="This text annotation will be removed from the page."
-                        onConfirm={() => removeAnnotation(a.id)}
-                      >
-                        <Trash2 className="size-4" />
-                      </ConfirmDeleteButton>
-                    </div>
+                      <div key={a.id} className="flex gap-2">
+                        <Input
+                          value={a.value}
+                          onChange={(e) =>
+                            setAnnotations(
+                              annotations.map((x) =>
+                                x.id === a.id ? { ...x, value: e.target.value } : x,
+                              ),
+                            )
+                          }
+                          className="h-9 text-sm"
+                          aria-label="Annotation text"
+                        />
+                        <input
+                          type="color"
+                          value={a.color}
+                          aria-label="Annotation colour"
+                          onChange={(e) =>
+                            setAnnotations(
+                              annotations.map((x) =>
+                                x.id === a.id ? { ...x, color: e.target.value } : x,
+                              ),
+                            )
+                          }
+                          className="h-9 w-10 rounded-md border border-input bg-card"
+                        />
+                        <ConfirmDeleteButton
+                          size="icon"
+                          aria-label="Delete annotation"
+                          title="Delete this annotation?"
+                          description="This text annotation will be removed from the page."
+                          onConfirm={() => removeAnnotation(a.id)}
+                        >
+                          <Trash2 className="size-4" />
+                        </ConfirmDeleteButton>
+                      </div>
                     );
                   }
 
@@ -572,7 +603,11 @@ function DocumentRoute() {
                   )}
                 </Button>
                 {allText ? (
-                  <Button size="sm" variant="ghost" onClick={() => downloadText(allText, doc.title)}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => downloadText(allText, doc.title)}
+                  >
                     <Download className="size-4" /> .txt
                   </Button>
                 ) : null}
@@ -583,7 +618,9 @@ function DocumentRoute() {
               onChange={(e) =>
                 setDoc({
                   ...doc,
-                  pages: doc.pages.map((p, i) => (i === active ? { ...p, ocrText: e.target.value } : p)),
+                  pages: doc.pages.map((p, i) =>
+                    i === active ? { ...p, ocrText: e.target.value } : p,
+                  ),
                 })
               }
               onBlur={() => persist(doc)}
@@ -602,7 +639,11 @@ function DocumentRoute() {
               }`}
             >
               <button className="block w-full" onClick={() => setActive(i)}>
-                <img src={p.image} alt={`Page ${i + 1}`} className="aspect-3/4 w-full object-cover" />
+                <img
+                  src={p.image}
+                  alt={`Page ${i + 1}`}
+                  className="aspect-3/4 w-full object-cover"
+                />
               </button>
               <span className="absolute bottom-1 right-1 rounded bg-surface-dark/80 px-1.5 text-[10px] text-surface-dark-foreground">
                 {i + 1}
@@ -626,6 +667,15 @@ function DocumentRoute() {
           ))}
         </div>
       </div>
+
+      <FullscreenDocumentViewer
+        open={fullscreenOpen}
+        title={doc.title}
+        pages={doc.pages}
+        page={active}
+        onPageChange={setActive}
+        onClose={() => void closeFullscreenPreview()}
+      />
     </AppShell>
   );
 }

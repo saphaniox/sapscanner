@@ -7,9 +7,10 @@ import { CameraCapture } from "@/components/scanner/CameraCapture";
 import { CropEditor } from "@/components/scanner/CropEditor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { detectCorners, normaliseCapture, renderPage } from "@/controllers/imaging";
+import { renderPage } from "@/controllers/imaging";
+import { prepareScanCapture } from "@/controllers/scanCapture";
 import { createDoc, saveDoc } from "@/models/document";
-import { FILTERS, newId, type FilterId, type ScanPage } from "@/models/types";
+import { FILTERS, type FilterId, type ScanPage } from "@/models/types";
 
 export const Route = createFileRoute("/scan")({
   head: () => ({
@@ -45,19 +46,7 @@ function ScanPageRoute() {
     try {
       const added: ScanPage[] = [];
       for (const raw of dataUrls) {
-        const { dataUrl, width, height } = await normaliseCapture(raw);
-        const corners = await detectCorners(dataUrl);
-        const base: ScanPage = {
-          id: newId(),
-          original: dataUrl,
-          image: dataUrl,
-          width,
-          height,
-          filter: "enhance",
-          rotation: 0,
-          corners,
-        };
-        added.push(await renderPage(base));
+        added.push(await prepareScanCapture(raw));
       }
       setPages((prev) => {
         setActive(prev.length);
@@ -116,9 +105,9 @@ function ScanPageRoute() {
         </Button>
       }
     >
-      <h1 className="text-2xl font-semibold">Review pages</h1>
+      <h1 className="text-2xl font-semibold">Preview and crop</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Drag the corners to fine-tune detection, then pick the scan look for each page.
+        Every page is auto-cropped first. Drag the corners only when you want to fine-tune it.
       </p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_260px]">
@@ -140,12 +129,7 @@ function ScanPageRoute() {
                 }
               />
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => update({})}
-                  disabled={busy}
-                >
+                <Button variant="secondary" size="sm" onClick={() => update({})} disabled={busy}>
                   {busy ? <Loader2 className="size-4 animate-spin" /> : null} Apply crop
                 </Button>
                 <Button
@@ -199,7 +183,11 @@ function ScanPageRoute() {
                   i === active ? "border-accent" : "border-border hover:border-accent/50"
                 }`}
               >
-                <img src={page.image} alt={`Page ${i + 1}`} className="aspect-3/4 w-full object-cover" />
+                <img
+                  src={page.image}
+                  alt={`Page ${i + 1}`}
+                  className="aspect-3/4 w-full object-cover"
+                />
               </button>
             ))}
           </div>
