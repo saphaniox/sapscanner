@@ -11,6 +11,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button, type ButtonProps } from "@/components/ui/button";
+import { useI18n } from "@/controllers/settings";
 
 type ConfirmDeleteButtonProps = {
   title: string;
@@ -29,6 +30,8 @@ export function ConfirmDeleteButton({
   variant = "ghost",
   ...buttonProps
 }: ConfirmDeleteButtonProps) {
+  const { copy } = useI18n();
+
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
@@ -42,7 +45,7 @@ export function ConfirmDeleteButton({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{copy.common.cancel}</AlertDialogCancel>
           <AlertDialogAction
             className="bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90"
             onClick={() => void onConfirm()}

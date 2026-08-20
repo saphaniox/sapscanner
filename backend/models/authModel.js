@@ -19,7 +19,7 @@ export const PLANS = [
     price: 0,
     currency: "USD",
     interval: "month",
-    features: ["Local scanning", "PDF tools", "Limited AI access", "Ads supported"],
+    features: ["Local scanning", "PDF tools", "Limited assistant access", "Ads supported"],
   },
   {
     id: "pro",
@@ -27,7 +27,7 @@ export const PLANS = [
     price: 4.99,
     currency: "USD",
     interval: "month",
-    features: ["No ads", "Priority AI tools", "Batch workflows", "Premium support"],
+    features: ["No ads", "Priority assistant tools", "Batch workflows", "Premium support"],
   },
   {
     id: "team",
@@ -35,7 +35,12 @@ export const PLANS = [
     price: 12.99,
     currency: "USD",
     interval: "month",
-    features: ["Everything in Pro", "Shared team workspace", "Admin controls", "Compliance exports"],
+    features: [
+      "Everything in Pro",
+      "Shared team workspace",
+      "Admin controls",
+      "Compliance exports",
+    ],
   },
 ];
 
@@ -296,6 +301,10 @@ function hmac(value) {
 }
 
 function authSecret() {
+  if (process.env["NODE_ENV"] === "production" && !process.env["AUTH_SECRET"]) {
+    throw new Error("AUTH_SECRET is required in production");
+  }
+
   return (
     process.env["AUTH_SECRET"] ||
     crypto
@@ -416,7 +425,9 @@ function dataFile() {
 }
 
 function normalizeEmail(email) {
-  const value = String(email ?? "").trim().toLowerCase();
+  const value = String(email ?? "")
+    .trim()
+    .toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
     throw httpError(400, "Enter a valid email address");
   }
@@ -438,7 +449,10 @@ function validatePassword(password) {
 }
 
 function cleanName(name) {
-  return String(name ?? "").trim().replace(/\s+/g, " ").slice(0, 80);
+  return String(name ?? "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .slice(0, 80);
 }
 
 function unique(values) {

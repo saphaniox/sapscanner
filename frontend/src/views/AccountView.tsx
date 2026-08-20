@@ -16,12 +16,13 @@ export function AccountView() {
 
   if (!auth.user) {
     return (
-      <MobileShell title="Account" subtitle="Sign in to prepare for premium packages">
+      <MobileShell title="Account" subtitle="Sign in to manage your SapScanner profile">
         <section className="panel p-5">
           <UserCircle className="size-8 text-primary" />
           <p className="mt-3 text-sm font-medium">No account signed in</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Create an account with email, phone number or Google before premium packages go live.
+            Create an account with email, phone number or Google to keep your documents and plan
+            ready.
           </p>
           <Button asChild className="mt-4">
             <a href="/auth">Sign in or create account</a>
@@ -36,7 +37,7 @@ export function AccountView() {
   return (
     <MobileShell
       title="Account"
-      subtitle="Profile, login methods and premium package readiness"
+      subtitle="Profile, login methods and plan details"
       action={
         <Button size="sm" variant="secondary" onClick={auth.signOut}>
           <LogOut className="size-4" /> Sign out
@@ -95,7 +96,9 @@ export function AccountView() {
               <p className="mt-2 text-2xl font-semibold">
                 {plan.price === 0 ? "Free" : `$${plan.price}`}
                 {plan.price > 0 ? (
-                  <span className="text-xs font-normal text-muted-foreground">/{plan.interval}</span>
+                  <span className="text-xs font-normal text-muted-foreground">
+                    /{plan.interval}
+                  </span>
                 ) : null}
               </p>
               <ul className="mt-3 flex-1 space-y-2">
@@ -105,7 +108,11 @@ export function AccountView() {
                   </li>
                 ))}
               </ul>
-              <Button className="mt-4" variant={plan.id === auth.user?.plan ? "secondary" : "default"} disabled>
+              <Button
+                className="mt-4"
+                variant={plan.id === auth.user?.plan ? "secondary" : "default"}
+                disabled
+              >
                 {plan.id === auth.user?.plan ? "Current plan" : "Checkout coming soon"}
               </Button>
             </div>

@@ -32,12 +32,13 @@ export const askAi = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => AskInput.parse(input))
   .handler(async ({ data }) => {
     const apiKey = process.env["SAPSCANNER_AI_API_KEY"];
-    if (!apiKey) throw new Error("The AI service is not configured for this app yet.");
+    if (!apiKey) throw new Error("The document assistant is not configured for this app yet.");
 
     const { streamText } = await import("ai");
-    const { createMvpAiProvider, getMvpAiModel } = await import("./ai-provider.server");
-    const provider = createMvpAiProvider(apiKey);
-    const model = getMvpAiModel();
+    const { createSapScannerAssistantProvider, getSapScannerAssistantModel } =
+      await import("./ai-provider.server");
+    const provider = createSapScannerAssistantProvider(apiKey);
+    const model = getSapScannerAssistantModel();
 
     const history = data.messages.map((message, index) => {
       const isLastUser = index === data.messages.length - 1 && message.role === "user";
@@ -65,11 +66,15 @@ export const askAi = createServerFn({ method: "POST" })
         messages: history,
       });
       const text = await result.text;
-      return { text: text.trim() || "The assistant had nothing to add — try rephrasing." };
+      return { text: text.trim() || "The assistant had nothing to add. Try rephrasing." };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      if (/429|rate/i.test(message)) throw new Error("The AI is busy right now — try again in a moment.");
-      if (/402|credit/i.test(message)) throw new Error("AI credits for this app are exhausted.");
-      throw new Error("The AI request failed. Check your connection and try again.");
+      if (/429|rate/i.test(message)) {
+        throw new Error("The assistant is busy right now. Try again in a moment.");
+      }
+      if (/402|credit/i.test(message)) {
+        throw new Error("Assistant credits for this app are exhausted.");
+      }
+      throw new Error("The assistant request failed. Check your connection and try again.");
     }
   });

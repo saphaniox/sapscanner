@@ -53,6 +53,12 @@ try {
   assert.equal(me.status, 200);
   assert.equal(me.body.data.user.email, "test@example.com");
 
+  const anonymousAdmin = await getJson(`${baseUrl}/api/admin/summary`);
+  assert.equal(anonymousAdmin.status, 401);
+
+  const userAdmin = await getJson(`${baseUrl}/api/admin/summary`, login.body.data.token);
+  assert.equal(userAdmin.status, 403);
+
   const phone = await postJson(`${baseUrl}/api/auth/signup/phone`, {
     name: "Phone User",
     phone: "+256700000000",
@@ -60,6 +66,13 @@ try {
   });
   assert.equal(phone.status, 201);
   assert.equal(phone.body.data.user.phone, "+256700000000");
+
+  const phoneLogin = await postJson(`${baseUrl}/api/auth/login`, {
+    identifier: "+256700000000",
+    password: "correct-password",
+  });
+  assert.equal(phoneLogin.status, 200);
+  assert.equal(phoneLogin.body.data.user.phone, "+256700000000");
 
   const plans = await getJson(`${baseUrl}/api/plans`);
   assert.equal(plans.status, 200);

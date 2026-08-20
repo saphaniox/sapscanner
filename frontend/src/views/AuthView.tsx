@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { MobileShell } from "@/views/MobileShell";
 
-type AuthMode = "signin" | "email" | "phone";
+type AuthMode = "signin-email" | "signin-phone" | "email" | "phone";
 
 type GoogleCredentialResponse = {
   credential: string;
@@ -37,10 +37,11 @@ declare global {
 export function AuthView() {
   const auth = useAuth();
   const googleRef = useRef<HTMLDivElement | null>(null);
-  const [mode, setMode] = useState<AuthMode>("signin");
+  const [mode, setMode] = useState<AuthMode>("signin-email");
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState("");
-  const [identifier, setIdentifier] = useState("");
+  const [signinEmail, setSigninEmail] = useState("");
+  const [signinPhone, setSigninPhone] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -93,8 +94,12 @@ export function AuthView() {
     event.preventDefault();
     setBusy(true);
     try {
-      if (mode === "signin") {
-        await auth.signIn({ identifier, password });
+      if (mode === "signin-email") {
+        await auth.signIn({ identifier: signinEmail, password });
+        finish("Welcome back");
+      }
+      if (mode === "signin-phone") {
+        await auth.signIn({ identifier: signinPhone, password });
         finish("Welcome back");
       }
       if (mode === "email") {
@@ -118,9 +123,7 @@ export function AuthView() {
         <section className="panel p-5">
           <p className="text-sm text-muted-foreground">Current account</p>
           <p className="mt-1 text-lg font-semibold">{auth.user.name}</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {auth.user.email || auth.user.phone}
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{auth.user.email || auth.user.phone}</p>
           <Button asChild className="mt-4">
             <a href="/account">Manage account</a>
           </Button>
@@ -130,13 +133,14 @@ export function AuthView() {
   }
 
   return (
-    <MobileShell title="Sign in" subtitle="Create an account before premium packages launch">
+    <MobileShell title="Sign in" subtitle="Use email, phone number or Google to continue">
       <section className="panel p-5">
-        <div className="grid grid-cols-3 gap-2 rounded-lg bg-secondary p-1">
+        <div className="grid grid-cols-2 gap-2 rounded-lg bg-secondary p-1">
           {[
-            { id: "signin", label: "Sign in" },
-            { id: "email", label: "Email" },
-            { id: "phone", label: "Phone" },
+            { id: "signin-email", label: "Email login" },
+            { id: "signin-phone", label: "Phone login" },
+            { id: "email", label: "Email signup" },
+            { id: "phone", label: "Phone signup" },
           ].map((item) => (
             <button
               key={item.id}
@@ -152,22 +156,37 @@ export function AuthView() {
         </div>
 
         <form className="mt-5 space-y-4" onSubmit={submit}>
-          {mode !== "signin" ? (
+          {mode === "email" || mode === "phone" ? (
             <div className="space-y-1.5">
               <Label htmlFor="name">Full name</Label>
               <Input id="name" value={name} onChange={(event) => setName(event.target.value)} />
             </div>
           ) : null}
 
-          {mode === "signin" ? (
+          {mode === "signin-email" ? (
             <div className="space-y-1.5">
-              <Label htmlFor="identifier">Email or phone</Label>
+              <Label htmlFor="signin-email">Email address</Label>
               <Input
-                id="identifier"
-                value={identifier}
-                onChange={(event) => setIdentifier(event.target.value)}
-                autoComplete="username"
+                id="signin-email"
+                type="email"
+                value={signinEmail}
+                onChange={(event) => setSigninEmail(event.target.value)}
+                autoComplete="email"
               />
+            </div>
+          ) : null}
+
+          {mode === "signin-phone" ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="signin-phone">Phone number</Label>
+              <Input
+                id="signin-phone"
+                value={signinPhone}
+                onChange={(event) => setSigninPhone(event.target.value)}
+                placeholder="+256700000000"
+                autoComplete="tel"
+              />
+              <p className="text-xs text-muted-foreground">{auth.config?.phoneFormat}</p>
             </div>
           ) : null}
 
@@ -205,9 +224,13 @@ export function AuthView() {
               type="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              autoComplete={mode === "signin" ? "current-password" : "new-password"}
+              autoComplete={
+                mode === "signin-email" || mode === "signin-phone"
+                  ? "current-password"
+                  : "new-password"
+              }
             />
-            {mode !== "signin" ? (
+            {mode === "email" || mode === "phone" ? (
               <p className="text-xs text-muted-foreground">
                 Use at least {auth.config?.minimumPasswordLength ?? 8} characters.
               </p>
@@ -215,8 +238,18 @@ export function AuthView() {
           </div>
 
           <Button className="w-full" disabled={busy}>
-            {busy ? <Loader2 className="size-4 animate-spin" /> : mode === "phone" ? <Phone className="size-4" /> : <Mail className="size-4" />}
-            {mode === "signin" ? "Sign in" : "Create account"}
+            {busy ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : mode === "phone" || mode === "signin-phone" ? (
+              <Phone className="size-4" />
+            ) : (
+              <Mail className="size-4" />
+            )}
+            {mode === "signin-email"
+              ? "Sign in with email"
+              : mode === "signin-phone"
+                ? "Sign in with phone"
+                : "Create account"}
           </Button>
         </form>
 
@@ -235,8 +268,8 @@ export function AuthView() {
       <section className="panel mt-4 flex items-start gap-3 p-4">
         <ShieldCheck className="mt-0.5 size-5 text-primary" />
         <p className="text-sm text-muted-foreground">
-          Passwords are hashed on the server. Premium checkout is not enabled yet, so new accounts
-          start on the Free plan.
+          Passwords are hashed on the server. New accounts start on the Free plan until checkout is
+          enabled.
         </p>
       </section>
     </MobileShell>

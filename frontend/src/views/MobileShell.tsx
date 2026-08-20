@@ -1,15 +1,16 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Clock, Files, FileArchive, Grid2x2, Home, ScanLine, Settings } from "lucide-react";
 import type { ReactNode } from "react";
+import { useI18n } from "@/controllers/settings";
 import { cn } from "@/lib/utils";
 
 const TABS = [
-  { to: "/", label: "Home", icon: Home },
-  { to: "/recent", label: "Recent", icon: Clock },
-  { to: "/compress", label: "Compress", icon: FileArchive },
-  { to: "/files", label: "Files", icon: Files },
-  { to: "/tools", label: "Tools", icon: Grid2x2 },
-  { to: "/settings", label: "Settings", icon: Settings },
+  { to: "/", label: "home", icon: Home },
+  { to: "/recent", label: "recent", icon: Clock },
+  { to: "/compress", label: "compress", icon: FileArchive },
+  { to: "/files", label: "files", icon: Files },
+  { to: "/tools", label: "tools", icon: Grid2x2 },
+  { to: "/settings", label: "settings", icon: Settings },
 ] as const;
 
 /** Shared chrome for every screen: sticky title bar plus the bottom tab bar. */
@@ -25,6 +26,7 @@ export function MobileShell({
   children: ReactNode;
 }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { copy } = useI18n();
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -61,7 +63,7 @@ export function MobileShell({
                   )}
                 >
                   <tab.icon className="size-5" />
-                  {tab.label}
+                  {copy.nav[tab.label]}
                 </Link>
               </li>
             );

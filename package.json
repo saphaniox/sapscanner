@@ -2,7 +2,8 @@
   "name": "sapscanner",
   "private": true,
   "workspaces": [
-    "frontend", "backend"
+    "frontend",
+    "backend"
   ],
   "scripts": {
     "dev": "npm run dev:frontend",

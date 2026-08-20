@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { BellRing, RefreshCw, Send, ShieldAlert, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -13,6 +14,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { addInAppNotification } from "@/controllers/notifications";
+import { useAuth } from "@/contexts/AuthContext";
 import { MobileShell } from "@/views/MobileShell";
 
 type AdminSummary = {
@@ -32,6 +34,7 @@ type AdminSummary = {
 const API_BASE = import.meta.env["VITE_API_BASE_URL"] ?? "http://127.0.0.1:4000";
 
 export function AdminView() {
+  const auth = useAuth();
   const [summary, setSummary] = useState<AdminSummary | null>(null);
   const [updateMode, setUpdateMode] = useState<"optional" | "required">("optional");
   const [version, setVersion] = useState("1.0.0");
@@ -44,11 +47,15 @@ export function AdminView() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    void refresh();
-  }, []);
+    if (auth.token && auth.user?.role === "admin") {
+      void refresh().catch((error) => {
+        toast.error(error instanceof Error ? error.message : "Could not load admin dashboard");
+      });
+    }
+  }, [auth.token, auth.user?.role]);
 
   async function refresh() {
-    const response = await fetch(`${API_BASE}/api/admin/summary`);
+    const response = await adminFetch("/api/admin/summary");
     if (!response.ok) throw new Error("Could not load admin summary");
     const payload = (await response.json()) as {
       data: {
@@ -73,9 +80,8 @@ export function AdminView() {
   async function saveUpdatePolicy() {
     setBusy(true);
     try {
-      const response = await fetch(`${API_BASE}/api/admin/update-policy`, {
+      const response = await adminFetch("/api/admin/update-policy", {
         method: "PUT",
-        headers: { "content-type": "application/json" },
         body: JSON.stringify({
           mode: updateMode,
           version,
@@ -84,7 +90,9 @@ export function AdminView() {
         }),
       });
       if (!response.ok) throw new Error("Could not save update policy");
-      toast.success(updateMode === "required" ? "Required update enabled" : "Optional update enabled");
+      toast.success(
+        updateMode === "required" ? "Required update enabled" : "Optional update enabled",
+      );
       await refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not save update policy");
@@ -101,9 +109,8 @@ export function AdminView() {
 
     setBusy(true);
     try {
-      const response = await fetch(`${API_BASE}/api/admin/notifications`, {
+      const response = await adminFetch("/api/admin/notifications", {
         method: "POST",
-        headers: { "content-type": "application/json" },
         body: JSON.stringify({ title: noticeTitle, body: noticeBody, audience: "all" }),
       });
       if (!response.ok) throw new Error("Could not publish notification");
@@ -116,6 +123,59 @@ export function AdminView() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function adminFetch(path: string, init: RequestInit = {}) {
+    if (!auth.token) throw new Error("Sign in again to continue");
+
+    const headers = new Headers(init.headers);
+    if (init.body && !headers.has("content-type")) {
+      headers.set("content-type", "application/json");
+    }
+    headers.set("authorization", `Bearer ${auth.token}`);
+
+    return fetch(`${API_BASE}${path}`, { ...init, headers });
+  }
+
+  if (auth.loading) {
+    return (
+      <MobileShell title="Admin Dashboard" subtitle="Checking secure access">
+        <section className="panel p-5 text-sm text-muted-foreground">
+          Checking your account...
+        </section>
+      </MobileShell>
+    );
+  }
+
+  if (!auth.user) {
+    return (
+      <MobileShell title="Admin Dashboard" subtitle="Secure access required">
+        <section className="panel space-y-4 p-5">
+          <div>
+            <p className="text-lg font-semibold">Sign in required</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Only SapScanner administrators can open this dashboard.
+            </p>
+          </div>
+          <Button asChild>
+            <Link to="/auth">Sign in</Link>
+          </Button>
+        </section>
+      </MobileShell>
+    );
+  }
+
+  if (auth.user.role !== "admin") {
+    return (
+      <MobileShell title="Admin Dashboard" subtitle="Secure access required">
+        <section className="panel space-y-2 p-5">
+          <p className="text-lg font-semibold">Access restricted</p>
+          <p className="text-sm text-muted-foreground">
+            This area is only available to approved SapScanner administrators.
+          </p>
+        </section>
+      </MobileShell>
+    );
   }
 
   return (
@@ -148,7 +208,10 @@ export function AdminView() {
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="update-mode">Policy</Label>
-            <Select value={updateMode} onValueChange={(value) => setUpdateMode(value as typeof updateMode)}>
+            <Select
+              value={updateMode}
+              onValueChange={(value) => setUpdateMode(value as typeof updateMode)}
+            >
               <SelectTrigger id="update-mode">
                 <SelectValue />
               </SelectTrigger>
@@ -160,7 +223,11 @@ export function AdminView() {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="version">Version</Label>
-            <Input id="version" value={version} onChange={(event) => setVersion(event.target.value)} />
+            <Input
+              id="version"
+              value={version}
+              onChange={(event) => setVersion(event.target.value)}
+            />
           </div>
         </div>
         <div className="space-y-1.5">

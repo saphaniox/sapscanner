@@ -5,48 +5,50 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { MobileShell } from "@/views/MobileShell";
 import { fileToDataUrl } from "@/controllers/imageTools";
 import { askAi } from "@/lib/ai.functions";
+import { MobileShell } from "@/views/MobileShell";
 
 export type AiTask = "chat" | "solver" | "translate" | "count" | "summarise";
 
-const COPY: Record<AiTask, { title: string; subtitle: string; placeholder: string; needsImage: boolean }> = {
+const COPY: Record<
+  AiTask,
+  { title: string; subtitle: string; placeholder: string; needsImage: boolean }
+> = {
   chat: {
-    title: "AI Chat",
-    subtitle: "Ask anything about your documents, or paste text to rewrite",
-    placeholder: "Summarise this contract in three bullets…",
+    title: "Document Assistant",
+    subtitle: "Ask about your documents, or paste text to rewrite",
+    placeholder: "Summarise this contract in three bullets...",
     needsImage: false,
   },
   solver: {
-    title: "Solver AI",
-    subtitle: "Photograph a question and get the working, step by step",
-    placeholder: "Or type the problem here…",
+    title: "Step-by-step Solver",
+    subtitle: "Photograph a question and get clear working",
+    placeholder: "Or type the problem here...",
     needsImage: true,
   },
   translate: {
-    title: "Photo translation",
-    subtitle: "Read the text in a photo and translate it",
+    title: "Photo Translation",
+    subtitle: "Read text in a photo and translate it",
     placeholder: "Anything specific to focus on? (optional)",
     needsImage: true,
   },
   count: {
     title: "CountCam",
-    subtitle: "Count objects in a photo — bricks, bottles, boxes, people",
+    subtitle: "Count objects in a photo, such as stock, boxes or people",
     placeholder: "What should be counted?",
     needsImage: true,
   },
   summarise: {
     title: "Summarise",
     subtitle: "Paste document text and get the key points",
-    placeholder: "Paste the text to summarise…",
+    placeholder: "Paste the text to summarise...",
     needsImage: false,
   },
 };
 
 type Turn = { role: "user" | "assistant"; content: string };
 
-/** One conversational surface shared by every AI tool. */
 export function AiView({ task }: { task: AiTask }) {
   const ask = useServerFn(askAi);
   const copy = COPY[task];
@@ -78,10 +80,12 @@ export function AiView({ task }: { task: AiTask }) {
   async function send() {
     const text = draft.trim() || (image ? "Please look at this image." : "");
     if (!text) return;
+
     const next: Turn[] = [...turns, { role: "user", content: text }];
     setTurns(next);
     setDraft("");
     setBusy(true);
+
     try {
       const result = await ask({
         data: {
@@ -95,7 +99,9 @@ export function AiView({ task }: { task: AiTask }) {
       setImage(null);
     } catch (error) {
       setTurns(next);
-      toast.error(error instanceof Error ? error.message : "The AI could not answer just now");
+      toast.error(
+        error instanceof Error ? error.message : "The assistant could not answer just now",
+      );
     } finally {
       setBusy(false);
     }
@@ -109,7 +115,8 @@ export function AiView({ task }: { task: AiTask }) {
           <div>
             <p className="text-sm font-medium">You are offline</p>
             <p className="text-sm text-muted-foreground">
-              The AI helpers need a connection. Scanning, compressing and every PDF tool still work offline.
+              Assistant tools need a connection. Scanning, compressing and PDF tools still work
+              offline.
             </p>
           </div>
         </div>
@@ -121,13 +128,15 @@ export function AiView({ task }: { task: AiTask }) {
             <Bot className="mx-auto size-6 text-primary" />
             <p className="mt-3 text-sm font-medium">{copy.title} is ready</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              {copy.needsImage ? "Attach a photo, add a note if you like, then send." : "Type your question below."}
+              {copy.needsImage
+                ? "Attach a photo, add a note if you like, then send."
+                : "Type your question below."}
             </p>
           </div>
         ) : (
-          turns.map((turn, i) => (
+          turns.map((turn, index) => (
             <div
-              key={i}
+              key={index}
               className={
                 turn.role === "user"
                   ? "ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-primary px-3.5 py-2.5 text-sm text-primary-foreground"
@@ -140,7 +149,7 @@ export function AiView({ task }: { task: AiTask }) {
         )}
         {busy ? (
           <div className="panel flex items-center gap-2 px-3.5 py-2.5 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" /> Thinking…
+            <Loader2 className="size-4 animate-spin" /> Thinking...
           </div>
         ) : null}
       </div>
@@ -148,7 +157,11 @@ export function AiView({ task }: { task: AiTask }) {
       <div className="panel mt-4 space-y-3 p-3">
         {image ? (
           <div className="relative w-fit">
-            <img src={image} alt="Attached" className="h-24 rounded-lg border border-border object-cover" />
+            <img
+              src={image}
+              alt="Attached"
+              className="h-24 rounded-lg border border-border object-cover"
+            />
             <button
               aria-label="Remove image"
               className="absolute -right-2 -top-2 rounded-full bg-card p-1 shadow"
@@ -162,7 +175,11 @@ export function AiView({ task }: { task: AiTask }) {
         {task === "translate" ? (
           <div className="space-y-1.5">
             <Label htmlFor="language">Translate into</Label>
-            <Input id="language" value={language} onChange={(e) => setLanguage(e.target.value)} />
+            <Input
+              id="language"
+              value={language}
+              onChange={(event) => setLanguage(event.target.value)}
+            />
           </div>
         ) : null}
 
@@ -172,27 +189,41 @@ export function AiView({ task }: { task: AiTask }) {
             type="file"
             accept="image/*"
             className="hidden"
-            onChange={async (e) => {
-              const file = e.target.files?.[0];
+            onChange={async (event) => {
+              const file = event.target.files?.[0];
               if (file) setImage(await fileToDataUrl(file));
             }}
           />
-          <Button variant="secondary" size="icon" aria-label="Attach a photo" onClick={() => fileRef.current?.click()}>
+          <Button
+            variant="secondary"
+            size="icon"
+            aria-label="Attach a photo"
+            onClick={() => fileRef.current?.click()}
+          >
             <ImagePlus className="size-4" />
           </Button>
           <Input
             value={draft}
             placeholder={copy.placeholder}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
                 void send();
               }
             }}
           />
-          <Button size="icon" aria-label="Send" disabled={busy || !online || (!draft.trim() && !image)} onClick={send}>
-            {busy ? <Loader2 className="size-4 animate-spin" /> : <SendHorizontal className="size-4" />}
+          <Button
+            size="icon"
+            aria-label="Send"
+            disabled={busy || !online || (!draft.trim() && !image)}
+            onClick={send}
+          >
+            {busy ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <SendHorizontal className="size-4" />
+            )}
           </Button>
         </div>
       </div>

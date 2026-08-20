@@ -44,19 +44,11 @@ import {
   FileType2,
 } from "lucide-react";
 
-export type ToolGroup = "Scan" | "Convert" | "Edit" | "Manage" | "AI" | "Other";
+export type ToolGroup = "Scan" | "Convert" | "Edit" | "Manage" | "Assistant" | "Other";
 
 /** What the tool needs before it can run. */
 export type ToolInput =
-  | "pdf"
-  | "pdfs"
-  | "image"
-  | "images"
-  | "text"
-  | "none"
-  | "doc"
-  | "docx"
-  | "files";
+  "pdf" | "pdfs" | "image" | "images" | "text" | "none" | "doc" | "docx" | "files";
 
 export type ToolField = {
   key: string;
@@ -176,7 +168,9 @@ export const TOOLS: Tool[] = [
     icon: Timer,
     tone: "blue",
     input: "image",
-    fields: [{ key: "label", label: "Stamp text", type: "text", placeholder: "Leave empty for now" }],
+    fields: [
+      { key: "label", label: "Stamp text", type: "text", placeholder: "Leave empty for now" },
+    ],
   },
   {
     id: "scan-code",
@@ -349,11 +343,11 @@ export const TOOLS: Tool[] = [
     badge: "NEW",
   },
 
-  // ---------- AI ----------
+  // ---------- Assistant ----------
   {
     id: "ai-chat",
-    label: "AI Chat",
-    group: "AI",
+    label: "Document Assistant",
+    group: "Assistant",
     description: "Ask questions about your documents and get plain-language answers.",
     icon: Bot,
     tone: "purple",
@@ -364,8 +358,8 @@ export const TOOLS: Tool[] = [
   },
   {
     id: "solver-ai",
-    label: "Solver AI",
-    group: "AI",
+    label: "Step-by-step Solver",
+    group: "Assistant",
     description: "Photograph a maths or science question and see the working.",
     icon: Calculator,
     tone: "amber",
@@ -377,7 +371,7 @@ export const TOOLS: Tool[] = [
   {
     id: "photo-translate",
     label: "Photo translation",
-    group: "AI",
+    group: "Assistant",
     description: "Read the text in a photo and translate it into any language.",
     icon: Languages,
     tone: "teal",
@@ -389,8 +383,8 @@ export const TOOLS: Tool[] = [
   {
     id: "countcam",
     label: "CountCam",
-    group: "AI",
-    description: "Count objects in a photo — stock, bricks, bottles or people.",
+    group: "Assistant",
+    description: "Count objects in a photo, such as stock, bricks, bottles or people.",
     icon: Brain,
     tone: "green",
     input: "none",
@@ -401,7 +395,7 @@ export const TOOLS: Tool[] = [
   {
     id: "ai-summarise",
     label: "Summarise",
-    group: "AI",
+    group: "Assistant",
     description: "Get the key points, dates and amounts from a long document.",
     icon: Sparkles,
     tone: "blue",
@@ -724,7 +718,7 @@ export const TOOLS: Tool[] = [
   },
 ];
 
-export const TOOL_GROUPS: ToolGroup[] = ["AI", "Scan", "Convert", "Edit", "Manage", "Other"];
+export const TOOL_GROUPS: ToolGroup[] = ["Assistant", "Scan", "Convert", "Edit", "Manage", "Other"];
 
 export function findTool(id: string) {
   return TOOLS.find((t) => t.id === id) ?? null;

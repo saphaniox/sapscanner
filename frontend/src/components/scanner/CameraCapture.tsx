@@ -12,10 +12,14 @@ export function CameraCapture({
   onCapture,
   onClose,
   captured,
+  quiet = false,
+  allowImport = true,
 }: {
   onCapture: (dataUrls: string[]) => void | Promise<void>;
   onClose: () => void;
   captured: number;
+  quiet?: boolean;
+  allowImport?: boolean;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -132,7 +136,7 @@ export function CameraCapture({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-surface-dark text-surface-dark-foreground">
+    <div className="fixed inset-0 z-[80] flex flex-col bg-surface-dark text-surface-dark-foreground">
       {shot ? (
         <>
           <div className="flex items-center justify-between px-4 py-4">
@@ -144,12 +148,18 @@ export function CameraCapture({
             >
               <X className="size-5" />
             </button>
-            <div className="text-center">
-              <p className="text-sm font-medium">Preview auto crop</p>
-              <p className="text-xs opacity-70">
-                {queuedShots.length ? `${queuedShots.length} more waiting` : "Check before adding"}
-              </p>
-            </div>
+            {quiet ? (
+              <span className="size-9" />
+            ) : (
+              <div className="text-center">
+                <p className="text-sm font-medium">Preview auto crop</p>
+                <p className="text-xs opacity-70">
+                  {queuedShots.length
+                    ? `${queuedShots.length} more waiting`
+                    : "Check before adding"}
+                </p>
+              </div>
+            )}
             <span className="size-9" />
           </div>
           <div className="relative flex-1 overflow-hidden p-4">
@@ -195,11 +205,15 @@ export function CameraCapture({
             >
               <X className="size-5" />
             </button>
-            <p className="text-sm opacity-80">
-              {captured > 0
-                ? `${captured} page${captured > 1 ? "s" : ""} captured`
-                : "Align the document"}
-            </p>
+            {quiet ? (
+              <span className="size-9" />
+            ) : (
+              <p className="text-sm opacity-80">
+                {captured > 0
+                  ? `${captured} page${captured > 1 ? "s" : ""} captured`
+                  : "Align the document"}
+              </p>
+            )}
             <button
               onClick={() => setFacing((f) => (f === "environment" ? "user" : "environment"))}
               className="rounded-md p-2 hover:bg-white/10"
@@ -221,17 +235,21 @@ export function CameraCapture({
           </div>
 
           <div className="flex items-center justify-between gap-6 px-8 py-8">
-            <label className="flex cursor-pointer flex-col items-center gap-1 text-xs opacity-85">
-              <Images className="size-6" />
-              Import
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                className="hidden"
-                onChange={(e) => void importFiles(e.target.files)}
-              />
-            </label>
+            {allowImport ? (
+              <label className="flex cursor-pointer flex-col items-center gap-1 text-xs opacity-85">
+                <Images className="size-6" />
+                Import
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => void importFiles(e.target.files)}
+                />
+              </label>
+            ) : (
+              <span className="size-12" />
+            )}
             <button
               onClick={shoot}
               aria-label="Capture page"
@@ -239,8 +257,14 @@ export function CameraCapture({
             >
               <Camera className="size-7" />
             </button>
-            <Button variant="secondary" onClick={onClose} disabled={captured === 0}>
-              Done
+            <Button
+              variant="secondary"
+              size={quiet ? "icon" : "default"}
+              onClick={onClose}
+              disabled={captured === 0}
+              aria-label="Done"
+            >
+              {quiet ? <Check className="size-4" /> : "Done"}
             </Button>
           </div>
         </>

@@ -11,6 +11,12 @@ export function isPostgresEnabled() {
   return Boolean(process.env["DATABASE_URL"]);
 }
 
+export async function checkDatabaseConnection() {
+  if (!isPostgresEnabled()) return false;
+  await query("SELECT 1");
+  return true;
+}
+
 export async function query(text, params = []) {
   const activePool = await getPool();
   await ensureSchema(activePool);

@@ -11,6 +11,7 @@ import { showAppInfo } from "../controllers/appController.js";
 import {
   loginGoogle,
   loginPassword,
+  requireAdmin,
   requireAuth,
   showAuthConfig,
   showMe,
@@ -37,9 +38,9 @@ router.get("/monetization/config", showMonetizationConfig);
 router.get("/storage/files", requireAuth, listFiles);
 router.post("/storage/files", requireAuth, uploadFile);
 router.get("/storage/files/:id/content", requireAuth, downloadFile);
-router.get("/admin/summary", showAdminSummary);
-router.put("/admin/update-policy", updatePolicy);
-router.post("/admin/notifications", publishNotification);
+router.get("/admin/summary", requireAuth, requireAdmin, showAdminSummary);
+router.put("/admin/update-policy", requireAuth, requireAdmin, updatePolicy);
+router.post("/admin/notifications", requireAuth, requireAdmin, publishNotification);
 router.get("/notifications/config", showPushConfig);
 router.post("/notifications/subscribe", subscribeToPush);
 

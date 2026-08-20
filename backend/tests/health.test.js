@@ -19,6 +19,19 @@ try {
   assert.equal(health.ok, true);
   assert.equal(health.data.service, "SapScanner API");
   assert.equal(health.data.status, "healthy");
+  assert.equal(healthResponse.headers.get("x-frame-options"), "DENY");
+  assert.equal(healthResponse.headers.get("x-content-type-options"), "nosniff");
+
+  const allowedCors = await fetch(`${baseUrl}/api/health`, {
+    headers: { Origin: "http://localhost:3000" },
+  });
+  assert.equal(allowedCors.status, 200);
+  assert.equal(allowedCors.headers.get("access-control-allow-origin"), "http://localhost:3000");
+
+  const blockedCors = await fetch(`${baseUrl}/api/health`, {
+    headers: { Origin: "https://attacker.example" },
+  });
+  assert.equal(blockedCors.status, 403);
 
   const appResponse = await fetch(`${baseUrl}/api/app`);
   assert.equal(appResponse.status, 200);

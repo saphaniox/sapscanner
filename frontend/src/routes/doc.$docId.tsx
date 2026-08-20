@@ -8,6 +8,7 @@ import {
   Download,
   Loader2,
   Maximize2,
+  PencilLine,
   RotateCw,
   ScanText,
   Scissors,
@@ -28,7 +29,7 @@ import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
 import { renderPage } from "@/controllers/imaging";
 import { recognise } from "@/controllers/ocr";
-import { downloadImage, downloadText } from "@/controllers/pdf";
+import { downloadImage, downloadText, exportPdf } from "@/controllers/pdf";
 import { deleteDoc, getDoc, saveDoc, splitDoc } from "@/models/document";
 import {
   DEFAULT_ADJUSTMENTS,
@@ -74,6 +75,7 @@ function DocumentRoute() {
   useEffect(() => {
     getDoc(docId).then((found) => {
       setDoc(found);
+      setFullscreenOpen(Boolean(found?.pages.length));
       setLoading(false);
     });
   }, [docId]);
@@ -675,6 +677,32 @@ function DocumentRoute() {
         page={active}
         onPageChange={setActive}
         onClose={() => void closeFullscreenPreview()}
+        immersive
+        defaultControlsVisible={false}
+        actions={
+          <>
+            <Button size="sm" variant="secondary" onClick={() => void closeFullscreenPreview()}>
+              <PencilLine className="size-4" /> Edit
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => downloadImage(page.image, `${doc.title}-${active + 1}`)}
+            >
+              <Download className="size-4" /> JPG
+            </Button>
+            <Button
+              size="sm"
+              onClick={() =>
+                exportPdf(doc)
+                  .then(() => toast.success("PDF exported"))
+                  .catch(() => toast.error("Export failed"))
+              }
+            >
+              <Download className="size-4" /> PDF
+            </Button>
+          </>
+        }
       />
     </AppShell>
   );

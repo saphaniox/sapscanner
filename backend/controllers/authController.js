@@ -48,6 +48,13 @@ export async function requireAuth(req, res, next) {
   }
 }
 
+export function requireAdmin(req, res, next) {
+  if (req.user?.role !== "admin") {
+    return sendError(res, 403, "Admin access required");
+  }
+  next();
+}
+
 async function handleAuth(res, action, status = 200) {
   try {
     return sendSuccess(res, await action(), status);

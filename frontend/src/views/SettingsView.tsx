@@ -32,51 +32,50 @@ import {
 } from "@/controllers/notifications";
 import { OFFLINE_ROUTES, supportsOfflineApp, warmOfflineCache } from "@/controllers/offline";
 import { downloadJson } from "@/controllers/pdf";
-import { loadSettings, saveSettings, updateSettings } from "@/controllers/settings";
+import { updateSettings, useI18n } from "@/controllers/settings";
 import { useLibrary } from "@/controllers/library";
 import { useAuth } from "@/contexts/AuthContext";
 import { exportBackup, importBackup } from "@/models/document";
-import { LANGUAGES, SETTINGS_COPY, type AppSettings } from "@/models/settings";
+import { LANGUAGES, type AppSettings } from "@/models/settings";
 import { MobileShell } from "@/views/MobileShell";
 
 const REGIONS = [
-  { value: "system", label: "Use device region" },
-  { value: "US", label: "United States" },
-  { value: "GB", label: "United Kingdom" },
-  { value: "UG", label: "Uganda" },
-  { value: "KE", label: "Kenya" },
-  { value: "NG", label: "Nigeria" },
-  { value: "IN", label: "India" },
-  { value: "AE", label: "United Arab Emirates" },
+  { value: "system" },
+  { value: "US" },
+  { value: "GB" },
+  { value: "UG" },
+  { value: "KE" },
+  { value: "NG" },
+  { value: "IN" },
+  { value: "AE" },
 ];
 
 const DATE_FORMATS = [
-  { value: "system", label: "Use device format" },
-  { value: "dd-mm-yyyy", label: "DD-MM-YYYY" },
-  { value: "mm-dd-yyyy", label: "MM-DD-YYYY" },
-  { value: "yyyy-mm-dd", label: "YYYY-MM-DD" },
+  { value: "system" },
+  { value: "dd-mm-yyyy" },
+  { value: "mm-dd-yyyy" },
+  { value: "yyyy-mm-dd" },
 ];
 
 export function SettingsView() {
   const lib = useLibrary();
   const auth = useAuth();
+  const { settings, copy } = useI18n();
   const fileRef = useRef<HTMLInputElement | null>(null);
-  const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
   const [pushBusy, setPushBusy] = useState(false);
   const [offlineBusy, setOfflineBusy] = useState(false);
   const [offlineSupported] = useState(() => supportsOfflineApp());
   const [notifications, setNotifications] = useState<InAppNotification[]>([]);
   const pages = lib.docs.reduce((sum, doc) => sum + doc.pages.length, 0);
-  const copy = SETTINGS_COPY[settings.language];
   const activePlan = auth.plans.find((plan) => plan.id === auth.user?.plan);
+  const isAdmin = auth.user?.role === "admin";
 
   useEffect(() => {
-    saveSettings(settings);
     setNotifications(listInAppNotifications());
   }, [settings]);
 
   function patch(next: Partial<AppSettings>) {
-    setSettings(updateSettings(next));
+    updateSettings(next);
   }
 
   async function enablePush() {
@@ -84,10 +83,10 @@ export function SettingsView() {
     try {
       await enablePushNotifications();
       patch({ pushNotifications: true });
-      toast.success("Push notifications are enabled");
+      toast.success(copy.notifications.enabled);
     } catch (error) {
       patch({ pushNotifications: false });
-      toast.error(error instanceof Error ? error.message : "Could not enable push notifications");
+      toast.error(error instanceof Error ? error.message : copy.notifications.enableFailed);
     } finally {
       setPushBusy(false);
     }
@@ -98,9 +97,9 @@ export function SettingsView() {
     try {
       const started = await warmOfflineCache();
       if (started) {
-        toast.success("Offline files are refreshing");
+        toast.success(copy.offline.refreshing);
       } else {
-        toast.error("Offline mode is not available in this browser");
+        toast.error(copy.offline.unsupported);
       }
     } finally {
       setOfflineBusy(false);
@@ -115,22 +114,24 @@ export function SettingsView() {
         <div className="flex gap-2">
           <Button asChild size="sm" variant="secondary">
             <a href="/account">
-              <UserCircle className="size-4" /> Account
+              <UserCircle className="size-4" /> {copy.common.account}
             </a>
           </Button>
-          <Button asChild size="sm" variant="secondary">
-            <Link to="/admin">
-              <LayoutDashboard className="size-4" /> Admin
-            </Link>
-          </Button>
+          {isAdmin ? (
+            <Button asChild size="sm" variant="secondary">
+              <Link to="/admin">
+                <LayoutDashboard className="size-4" /> {copy.common.admin}
+              </Link>
+            </Button>
+          ) : null}
         </div>
       }
     >
       <div className="grid grid-cols-3 gap-3">
         {[
-          { label: "Documents", value: lib.docs.length },
-          { label: "Pages", value: pages },
-          { label: "In bin", value: lib.trash.length },
+          { label: copy.stats.documents, value: lib.docs.length },
+          { label: copy.stats.pages, value: pages },
+          { label: copy.stats.inBin, value: lib.trash.length },
         ].map((stat) => (
           <div key={stat.label} className="panel p-4 text-center">
             <p className="text-2xl font-semibold">{stat.value}</p>
@@ -141,44 +142,44 @@ export function SettingsView() {
 
       <section className="panel mt-5 space-y-4 p-4">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <UserCircle className="size-4 text-primary" /> Account
+          <UserCircle className="size-4 text-primary" /> {copy.account.heading}
         </h2>
         {auth.user ? (
           <>
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-lg border border-border p-3">
-                <p className="text-xs text-muted-foreground">Signed in as</p>
+                <p className="text-xs text-muted-foreground">{copy.account.signedInAs}</p>
                 <p className="mt-1 truncate text-sm font-semibold">{auth.user.name}</p>
               </div>
               <div className="rounded-lg border border-border p-3">
-                <p className="text-xs text-muted-foreground">Plan</p>
+                <p className="text-xs text-muted-foreground">{copy.account.plan}</p>
                 <p className="mt-1 text-sm font-semibold">{activePlan?.name ?? auth.user.plan}</p>
               </div>
               <div className="rounded-lg border border-border p-3">
-                <p className="text-xs text-muted-foreground">Ads</p>
+                <p className="text-xs text-muted-foreground">{copy.account.ads}</p>
                 <p className="mt-1 text-sm font-semibold">
-                  {auth.isPremium ? "Removed" : "Free plan supported"}
+                  {auth.isPremium ? copy.account.adsRemoved : copy.account.freePlanSupported}
                 </p>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button asChild size="sm" variant="secondary">
                 <a href="/account">
-                  <CreditCard className="size-4" /> Manage plan
+                  <CreditCard className="size-4" /> {copy.account.managePlan}
                 </a>
               </Button>
               <Button size="sm" variant="ghost" onClick={auth.signOut}>
-                <LogOut className="size-4" /> Sign out
+                <LogOut className="size-4" /> {copy.common.signOut}
               </Button>
             </div>
           </>
         ) : (
           <div className="flex flex-col gap-3 rounded-lg border border-border p-3 sm:flex-row sm:items-center">
             <p className="min-w-0 flex-1 text-sm text-muted-foreground">
-              Sign in with email, phone number or Google before premium packages launch.
+              {copy.account.signInMessage}
             </p>
             <Button asChild size="sm">
-              <a href="/auth">Sign in</a>
+              <a href="/auth">{copy.common.signIn}</a>
             </Button>
           </div>
         )}
@@ -186,11 +187,11 @@ export function SettingsView() {
 
       <section className="panel mt-5 space-y-4 p-4">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <Globe2 className="size-4 text-primary" /> {copy.language}
+          <Globe2 className="size-4 text-primary" /> {copy.language.heading}
         </h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="language">Display language</Label>
+            <Label htmlFor="language">{copy.language.displayLanguage}</Label>
             <Select
               value={settings.language}
               onValueChange={(value) => patch({ language: value as AppSettings["language"] })}
@@ -208,7 +209,7 @@ export function SettingsView() {
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="region">Region</Label>
+            <Label htmlFor="region">{copy.language.region}</Label>
             <Select value={settings.region} onValueChange={(region) => patch({ region })}>
               <SelectTrigger id="region">
                 <SelectValue />
@@ -216,14 +217,16 @@ export function SettingsView() {
               <SelectContent>
                 {REGIONS.map((region) => (
                   <SelectItem key={region.value} value={region.value}>
-                    {region.label}
+                    {region.value === "system"
+                      ? copy.language.useDeviceRegion
+                      : copy.language.regions[region.value]}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="date-format">Date format</Label>
+            <Label htmlFor="date-format">{copy.language.dateFormat}</Label>
             <Select
               value={settings.dateFormat}
               onValueChange={(dateFormat) =>
@@ -236,7 +239,9 @@ export function SettingsView() {
               <SelectContent>
                 {DATE_FORMATS.map((format) => (
                   <SelectItem key={format.value} value={format.value}>
-                    {format.label}
+                    {format.value === "system"
+                      ? copy.language.useDeviceFormat
+                      : format.value.toUpperCase()}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -247,14 +252,12 @@ export function SettingsView() {
 
       <section className="panel mt-4 space-y-4 p-4">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <Bell className="size-4 text-primary" /> {copy.notifications}
+          <Bell className="size-4 text-primary" /> {copy.notifications.heading}
         </h2>
         <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
           <div>
-            <p className="text-sm font-medium">In-app notifications</p>
-            <p className="text-xs text-muted-foreground">
-              Show product messages and admin notices inside SapScanner.
-            </p>
+            <p className="text-sm font-medium">{copy.notifications.inApp}</p>
+            <p className="text-xs text-muted-foreground">{copy.notifications.inAppDetail}</p>
           </div>
           <Switch
             checked={settings.inAppNotifications}
@@ -263,10 +266,8 @@ export function SettingsView() {
         </div>
         <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
           <div>
-            <p className="text-sm font-medium">Push notifications</p>
-            <p className="text-xs text-muted-foreground">
-              Receive important messages even when the app is closed.
-            </p>
+            <p className="text-sm font-medium">{copy.notifications.push}</p>
+            <p className="text-xs text-muted-foreground">{copy.notifications.pushDetail}</p>
           </div>
           <Switch
             checked={settings.pushNotifications}
@@ -280,15 +281,14 @@ export function SettingsView() {
         <div className="rounded-lg border border-border p-3">
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm font-medium">
-              {notifications.filter((item) => !item.read).length} unread in-app notification
-              {notifications.filter((item) => !item.read).length === 1 ? "" : "s"}
+              {copy.notifications.unread(notifications.filter((item) => !item.read).length)}
             </p>
             <Button
               size="sm"
               variant="ghost"
               onClick={() => setNotifications(markAllNotificationsRead())}
             >
-              Mark read
+              {copy.notifications.markRead}
             </Button>
           </div>
           {notifications.length ? (
@@ -301,17 +301,17 @@ export function SettingsView() {
               ))}
             </ul>
           ) : (
-            <p className="mt-2 text-xs text-muted-foreground">No in-app notifications yet.</p>
+            <p className="mt-2 text-xs text-muted-foreground">{copy.notifications.none}</p>
           )}
         </div>
       </section>
 
       <section className="panel mt-4 space-y-4 p-4">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <RefreshCw className="size-4 text-primary" /> {copy.updates}
+          <RefreshCw className="size-4 text-primary" /> {copy.updates.heading}
         </h2>
         <div className="space-y-1.5">
-          <Label htmlFor="updates">Update channel</Label>
+          <Label htmlFor="updates">{copy.updates.channel}</Label>
           <Select
             value={settings.updateChannel}
             onValueChange={(updateChannel) =>
@@ -322,34 +322,30 @@ export function SettingsView() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="stable">Stable updates</SelectItem>
-              <SelectItem value="early">Early access updates</SelectItem>
+              <SelectItem value="stable">{copy.updates.stable}</SelectItem>
+              <SelectItem value="early">{copy.updates.early}</SelectItem>
             </SelectContent>
           </Select>
         </div>
-        <p className="text-xs text-muted-foreground">
-          Required updates block the old app until updated. Optional updates include a Later button.
-        </p>
+        <p className="text-xs text-muted-foreground">{copy.updates.note}</p>
       </section>
 
       <section className="panel mt-4 space-y-4 p-4">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <HardDriveDownload className="size-4 text-primary" /> Offline mode
+          <HardDriveDownload className="size-4 text-primary" /> {copy.offline.heading}
         </h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-lg border border-border p-3">
-            <p className="text-sm font-medium">{OFFLINE_ROUTES.length} core screens cached</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Scanner, files, tools, recent documents and settings are prepared after first launch.
+            <p className="text-sm font-medium">
+              {copy.offline.cachedScreens(OFFLINE_ROUTES.length)}
             </p>
+            <p className="mt-1 text-xs text-muted-foreground">{copy.offline.prepared}</p>
           </div>
           <div className="rounded-lg border border-border p-3">
             <p className="text-sm font-medium">
-              {offlineSupported ? "Offline support enabled" : "Offline support unavailable"}
+              {offlineSupported ? copy.offline.enabled : copy.offline.unavailable}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Server tasks and admin actions reconnect automatically when the network returns.
-            </p>
+            <p className="mt-1 text-xs text-muted-foreground">{copy.offline.reconnect}</p>
           </div>
         </div>
         <Button
@@ -358,27 +354,26 @@ export function SettingsView() {
           disabled={!offlineSupported || offlineBusy}
           onClick={() => void refreshOfflineFiles()}
         >
-          <RefreshCw className={`size-4 ${offlineBusy ? "animate-spin" : ""}`} /> Refresh offline
+          <RefreshCw className={`size-4 ${offlineBusy ? "animate-spin" : ""}`} />{" "}
+          {copy.offline.refresh}
         </Button>
       </section>
 
       <section className="panel mt-4 space-y-3 p-4">
-        <h2 className="text-sm font-semibold">{copy.backup}</h2>
-        <p className="text-xs text-muted-foreground">
-          Export your whole library as a single file, then restore it on another device.
-        </p>
+        <h2 className="text-sm font-semibold">{copy.backup.heading}</h2>
+        <p className="text-xs text-muted-foreground">{copy.backup.detail}</p>
         <div className="flex flex-wrap gap-2">
           <Button
             size="sm"
             onClick={async () => {
               downloadJson(await exportBackup(), "sapscanner-backup");
-              toast.success("Backup downloaded");
+              toast.success(copy.backup.downloaded);
             }}
           >
-            <Download className="size-4" /> Export backup
+            <Download className="size-4" /> {copy.backup.export}
           </Button>
           <Button size="sm" variant="secondary" onClick={() => fileRef.current?.click()}>
-            <Upload className="size-4" /> Restore backup
+            <Upload className="size-4" /> {copy.backup.restore}
           </Button>
           <input
             ref={fileRef}
@@ -392,9 +387,9 @@ export function SettingsView() {
               try {
                 const count = await importBackup(JSON.parse(await file.text()));
                 await lib.refresh();
-                toast.success(`Restored ${count} document${count === 1 ? "" : "s"}`);
+                toast.success(copy.backup.restored(count));
               } catch {
-                toast.error("That file is not a SapScanner backup");
+                toast.error(copy.backup.invalid);
               }
             }}
           />
@@ -404,11 +399,8 @@ export function SettingsView() {
       <section className="panel mt-4 flex items-start gap-3 p-4">
         <ShieldCheck className="mt-0.5 size-5 text-primary" />
         <div>
-          <p className="text-sm font-semibold">{copy.privacy}</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Scans, OCR and PDF generation run inside your browser. Push subscriptions are only
-            saved after permission is granted.
-          </p>
+          <p className="text-sm font-semibold">{copy.privacy.heading}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{copy.privacy.detail}</p>
         </div>
       </section>
     </MobileShell>
