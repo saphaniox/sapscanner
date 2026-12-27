@@ -29,7 +29,7 @@ export function MobileShell({
   const { copy } = useI18n();
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen bg-background pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 py-4">
           <div className="min-w-0">
@@ -39,9 +39,7 @@ export function MobileShell({
               </span>
               <h1 className="truncate text-xl font-semibold tracking-tight">{title}</h1>
             </div>
-            {subtitle ? (
-              <p className="mt-1 truncate text-xs text-muted-foreground">{subtitle}</p>
-            ) : null}
+            {subtitle ? <p className="mt-1 text-xs text-muted-foreground">{subtitle}</p> : null}
           </div>
           {action}
         </div>
@@ -49,7 +47,10 @@ export function MobileShell({
 
       <main className="mx-auto max-w-4xl px-4 py-5">{children}</main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur">
+      <nav
+        aria-label="Main navigation"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+      >
         <ul className="mx-auto flex max-w-4xl">
           {TABS.map((tab) => {
             const active = tab.to === "/" ? pathname === "/" : pathname.startsWith(tab.to);
@@ -57,6 +58,7 @@ export function MobileShell({
               <li key={tab.to} className="flex-1">
                 <Link
                   to={tab.to}
+                  aria-current={active ? "page" : undefined}
                   className={cn(
                     "flex flex-col items-center gap-1 py-3 text-[11px] font-medium transition-colors",
                     active ? "text-primary" : "text-muted-foreground hover:text-foreground",

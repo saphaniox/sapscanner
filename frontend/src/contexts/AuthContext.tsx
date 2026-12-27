@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import {
+  ApiError,
   clearAuthSession,
   fetchAuthConfig,
   fetchCurrentUser,
@@ -67,7 +68,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     try {
       setUser(await fetchCurrentUser(stored));
-    } catch {
+    } catch (error) {
+      if (!(error instanceof ApiError) || ![401, 403].includes(error.status)) return;
       clearAuthSession();
       setToken("");
       setUser(null);

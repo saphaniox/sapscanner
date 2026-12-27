@@ -1,0 +1,11 @@
+{
+  "appId": "com.sapscanner.app",
+  "appName": "SapScanner",
+  "webDir": ".output/public",
+  "android": {
+    "path": "android"
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

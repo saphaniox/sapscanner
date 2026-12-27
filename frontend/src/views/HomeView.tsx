@@ -1,3 +1,4 @@
+import { LibraryStatus } from "@/views/LibraryStatus";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { BookOpen, Camera, Clock, FolderPlus, Images, Upload } from "lucide-react";
@@ -23,7 +24,7 @@ export function HomeView() {
   return (
     <MobileShell
       title="SapScanner"
-      subtitle="Private, professional document scanning — everything stays on your device"
+      subtitle="Scan and organise documents on your device"
       action={
         <Button asChild size="sm">
           <Link to="/scan">
@@ -33,9 +34,10 @@ export function HomeView() {
       }
     >
       <section className="panel steel-gradient p-6 text-surface-dark-foreground">
-        <h2 className="text-2xl font-semibold">Scan anything. Keep everything private.</h2>
+        <h2 className="text-2xl font-semibold">Scan anything. Stay organised.</h2>
         <p className="mt-2 text-sm opacity-85">
-          Edge detection, filters, OCR, signatures, watermarks and secure PDFs — no account, no upload.
+          Scanning, OCR and PDF editing run on your device. Optional AI tools send the text and
+          photos you submit to an AI provider.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Button asChild variant="secondary" size="sm">
@@ -70,7 +72,11 @@ export function HomeView() {
       <h2 className="mt-8 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
         <Clock className="size-4" /> Recent
       </h2>
-      {lib.recent.length ? (
+      {lib.error ? (
+        <LibraryStatus error={lib.error} retry={lib.refresh} />
+      ) : lib.loading ? (
+        <p role="status">Loading documents...</p>
+      ) : lib.recent.length ? (
         <ul className="mt-3 space-y-3">
           {lib.recent.map((doc) => (
             <DocCard

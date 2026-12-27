@@ -106,7 +106,7 @@ export function ToolSheet({ tool, onClose }: { tool: Tool | null; onClose: () =>
   }
 
   async function run() {
-    if (!tool) return;
+    if (!tool || busy) return;
     setBusy(true);
     setProgress("Working…");
     try {

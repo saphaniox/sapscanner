@@ -25,7 +25,6 @@ export function OfflineStatus() {
 
     registerOfflineSupport({
       onReady: markReady,
-      onActivated: markReady,
     }).then((dispose) => {
       if (disposed) {
         dispose?.();
@@ -54,10 +53,14 @@ export function OfflineStatus() {
             : "border-amber-400/40 bg-amber-500/15 text-foreground"
         }`}
       >
-        {online ? <CheckCircle2 className="size-4 text-primary" /> : <WifiOff className="size-4 text-amber-300" />}
+        {online ? (
+          <CheckCircle2 className="size-4 text-primary" />
+        ) : (
+          <WifiOff className="size-4 text-amber-300" />
+        )}
         <span>
           {online
-            ? "SapScanner is ready for offline use"
+            ? "Core screens cached. Tools become available offline after first use."
             : "Offline mode: cached screens and local documents are available"}
         </span>
       </div>

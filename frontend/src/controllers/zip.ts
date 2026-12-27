@@ -22,10 +22,14 @@ function crc32(bytes: Uint8Array) {
 
 async function deflate(bytes: Uint8Array) {
   if (typeof CompressionStream === "undefined") return null;
-  const stream = new Blob([bytes as unknown as BlobPart])
-    .stream()
-    .pipeThrough(new CompressionStream("deflate-raw"));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
+  try {
+    const stream = new Blob([bytes as unknown as BlobPart])
+      .stream()
+      .pipeThrough(new CompressionStream("deflate-raw"));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  } catch {
+    return null;
+  }
 }
 
 export type ZipEntry = { name: string; data: Blob };
@@ -57,7 +61,11 @@ export async function zipFiles(
     local.setUint32(18, body.length, true);
     local.setUint32(22, raw.length, true);
     local.setUint16(26, name.length, true);
-    locals.push(new Uint8Array(local.buffer) as unknown as BlobPart, name as unknown as BlobPart, body as unknown as BlobPart);
+    locals.push(
+      new Uint8Array(local.buffer) as unknown as BlobPart,
+      name as unknown as BlobPart,
+      body as unknown as BlobPart,
+    );
 
     const central = new DataView(new ArrayBuffer(46));
     central.setUint32(0, 0x02014b50, true);
@@ -69,15 +77,15 @@ export async function zipFiles(
     central.setUint32(24, raw.length, true);
     central.setUint16(28, name.length, true);
     central.setUint32(42, offset, true);
-    centrals.push(new Uint8Array(central.buffer) as unknown as BlobPart, name as unknown as BlobPart);
+    centrals.push(
+      new Uint8Array(central.buffer) as unknown as BlobPart,
+      name as unknown as BlobPart,
+    );
 
     offset += 30 + name.length + body.length;
   }
 
-  const centralSize = centrals.reduce(
-    (n, part) => n + (part as Uint8Array).length,
-    0,
-  );
+  const centralSize = centrals.reduce((n, part) => n + (part as Uint8Array).length, 0);
   const end = new DataView(new ArrayBuffer(22));
   end.setUint32(0, 0x06054b50, true);
   end.setUint16(8, entries.length, true);

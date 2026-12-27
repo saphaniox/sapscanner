@@ -10,7 +10,10 @@ export const Route = createFileRoute("/recent")({
         content: "Jump back into the documents you scanned, imported or read most recently.",
       },
       { property: "og:title", content: "Recent scans — SapScanner" },
-      { property: "og:description", content: "Your most recently opened scans and imported files." },
+      {
+        property: "og:description",
+        content: "Your most recently opened scans and imported files.",
+      },
     ],
   }),
   component: RecentView,

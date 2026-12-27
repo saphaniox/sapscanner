@@ -1,3 +1,4 @@
+import { LibraryStatus } from "@/views/LibraryStatus";
 import { toast } from "sonner";
 import { RotateCcw, Trash2 } from "lucide-react";
 import { ConfirmDeleteButton } from "@/components/ConfirmDeleteButton";
@@ -10,7 +11,11 @@ export function TrashView() {
 
   return (
     <MobileShell title="Recycle bin" subtitle="Restore documents or remove them for good">
-      {lib.trash.length === 0 ? (
+      {lib.error ? (
+        <LibraryStatus error={lib.error} retry={lib.refresh} />
+      ) : lib.loading ? (
+        <p role="status">Loading documents...</p>
+      ) : lib.trash.length === 0 ? (
         <p className="mt-8 text-center text-sm text-muted-foreground">The recycle bin is empty.</p>
       ) : (
         <>

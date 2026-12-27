@@ -1,4 +1,4 @@
-const APP_VERSION = "2026.08.16.1";
+const APP_VERSION = "2026.11.16.1";
 const SHARED_CACHE = "sapscanner-shared";
 const SHARED_KEY = "/__shared-file";
 const PAGE_CACHE = `sapscanner-pages-${APP_VERSION}`;
@@ -23,9 +23,7 @@ const CORE_ASSETS = ["/manifest.webmanifest", "/icon-512.png", "/favicon.png"];
 const CACHE_PREFIXES = ["sapscanner-pages-", "sapscanner-assets-", "sapscanner-runtime-"];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    Promise.all([warmOfflineCache(), self.skipWaiting()]).catch(() => undefined),
-  );
+  event.waitUntil(Promise.all([warmOfflineCache(), self.skipWaiting()]).catch(() => undefined));
 });
 
 self.addEventListener("message", (event) => {
@@ -36,8 +34,9 @@ self.addEventListener("message", (event) => {
 
   if (event.data?.type === "WARM_OFFLINE_CACHE") {
     event.waitUntil(
-      warmOfflineCache().then(() =>
-        sendMessageToClients({ type: "OFFLINE_CACHE_READY", version: APP_VERSION }),
+      warmOfflineCache().then(
+        (ready) =>
+          ready && sendMessageToClients({ type: "OFFLINE_CACHE_READY", version: APP_VERSION }),
       ),
     );
   }
@@ -64,23 +63,24 @@ async function warmOfflineCache() {
   const pageCache = await caches.open(PAGE_CACHE);
   const assetCache = await caches.open(ASSET_CACHE);
 
-  await Promise.allSettled(
+  const pages = await Promise.allSettled(
     CORE_ROUTES.map((url) =>
       fetch(new Request(url, { cache: "reload", credentials: "same-origin" })).then((response) => {
         if (response.ok) return pageCache.put(url, response);
-        return undefined;
+        throw new Error("Offline resource unavailable");
       }),
     ),
   );
 
-  await Promise.allSettled(
+  const assets = await Promise.allSettled(
     CORE_ASSETS.map((url) =>
       fetch(new Request(url, { cache: "reload", credentials: "same-origin" })).then((response) => {
         if (response.ok) return assetCache.put(url, response);
-        return undefined;
+        throw new Error("Offline resource unavailable");
       }),
     ),
   );
+  return [...pages, ...assets].every((result) => result.status === "fulfilled");
 }
 
 async function sendMessageToClients(message) {
@@ -160,7 +160,11 @@ async function cacheFirstAsset(request) {
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
 
-  if (event.request.method === "POST" && url.origin === self.location.origin && url.pathname === "/open") {
+  if (
+    event.request.method === "POST" &&
+    url.origin === self.location.origin &&
+    url.pathname === "/open"
+  ) {
     event.respondWith(handleSharedFile(event.request));
     return;
   }

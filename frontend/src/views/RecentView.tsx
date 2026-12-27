@@ -1,3 +1,4 @@
+import { LibraryStatus } from "@/views/LibraryStatus";
 import { Link } from "@tanstack/react-router";
 import { Camera, Clock } from "lucide-react";
 import { toast } from "sonner";
@@ -11,7 +12,9 @@ export function RecentView() {
 
   return (
     <MobileShell title="Recent" subtitle="Everything you opened or scanned lately">
-      {lib.loading ? (
+      {lib.error ? (
+        <LibraryStatus error={lib.error} retry={lib.refresh} />
+      ) : lib.loading ? (
         <ul className="space-y-3">
           {[0, 1, 2].map((i) => (
             <li key={i} className="panel h-20 animate-pulse bg-secondary/40" />

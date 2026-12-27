@@ -24,17 +24,25 @@ export function useLibrary() {
   const [docs, setDocs] = useState<ScanDoc[]>([]);
   const [trash, setTrash] = useState<ScanDoc[]>([]);
   const [folders, setFolders] = useState<string[]>([DEFAULT_FOLDER]);
+  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [folder, setFolder] = useState("all");
   const [sort, setSort] = useState<SortId>("recent");
 
   const refresh = useCallback(async () => {
-    const [d, t, f] = await Promise.all([listDocs(), listTrash(), listFolders()]);
-    setDocs(d);
-    setTrash(t);
-    setFolders(f);
-    setLoading(false);
+    setLoading(true);
+    setError(null);
+    try {
+      const [d, t, f] = await Promise.all([listDocs(), listTrash(), listFolders()]);
+      setDocs(d);
+      setTrash(t);
+      setFolders(f);
+    } catch {
+      setError("Could not load your documents. Check device storage permissions and try again.");
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -63,7 +71,10 @@ export function useLibrary() {
 
   const favorites = useMemo(() => docs.filter((d) => d.favorite), [docs]);
   const recent = useMemo(
-    () => [...docs].sort((a, b) => (b.openedAt ?? b.updatedAt) - (a.openedAt ?? a.updatedAt)).slice(0, 12),
+    () =>
+      [...docs]
+        .sort((a, b) => (b.openedAt ?? b.updatedAt) - (a.openedAt ?? a.updatedAt))
+        .slice(0, 12),
     [docs],
   );
 
@@ -125,6 +136,7 @@ export function useLibrary() {
     trash,
     folders,
     loading,
+    error,
     query,
     setQuery,
     folder,

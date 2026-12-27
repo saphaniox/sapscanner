@@ -28,8 +28,7 @@ const SKIP_DIR = /^(node_modules|\.git|\$RECYCLE\.BIN|System Volume Information|
 export function pickedFromInput(list: FileList | null): PickedFile[] {
   return Array.from(list ?? []).map((file) => ({
     file,
-    path:
-      (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name,
+    path: (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name,
   }));
 }
 
@@ -37,9 +36,7 @@ export function pickedFromInput(list: FileList | null): PickedFile[] {
  * Walk a folder — or an entire mounted drive — that the user grants access to,
  * collecting every readable file with its relative path.
  */
-export async function pickDirectory(
-  onProgress?: (message: string) => void,
-): Promise<PickedFile[]> {
+export async function pickDirectory(onProgress?: (message: string) => void): Promise<PickedFile[]> {
   const picker = (
     window as unknown as {
       showDirectoryPicker?: (options?: { mode?: string }) => Promise<FileSystemDirectoryHandle>;
@@ -54,9 +51,11 @@ export async function pickDirectory(
   const out: PickedFile[] = [];
 
   async function walk(dir: FileSystemDirectoryHandle, prefix: string) {
-    const entries = (dir as unknown as {
-      values: () => AsyncIterable<FileSystemHandle>;
-    }).values();
+    const entries = (
+      dir as unknown as {
+        values: () => AsyncIterable<FileSystemHandle>;
+      }
+    ).values();
     for await (const handle of entries) {
       if (handle.kind === "directory") {
         if (SKIP_DIR.test(handle.name)) continue;
@@ -105,7 +104,11 @@ export function fileKind(file: File): "image" | "video" | "pdf" | "other" {
 
 function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number) {
   return new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not encode that image"))), type, quality),
+    canvas.toBlob(
+      (b) => (b ? resolve(b) : reject(new Error("Could not encode that image"))),
+      type,
+      quality,
+    ),
   );
 }
 
@@ -231,7 +234,11 @@ export async function compressVideoFile(
   recorder.start(1000);
 
   const tick = window.setInterval(() => {
-    if (duration) onProgress?.("Re-encoding video", Math.min(98, Math.round((video.currentTime / duration) * 100)));
+    if (duration)
+      onProgress?.(
+        "Re-encoding video",
+        Math.min(98, Math.round((video.currentTime / duration) * 100)),
+      );
   }, 400);
 
   await new Promise<void>((resolve) => {

@@ -12,6 +12,7 @@ export function createApp() {
   app.use(setCorsHeaders);
   app.use("/api/auth", rateLimit({ keyPrefix: "auth", max: 60, windowMs: 15 * 60 * 1000 }));
   app.use("/api/admin", rateLimit({ keyPrefix: "admin", max: 60, windowMs: 60 * 1000 }));
+  app.use("/api/conversion", rateLimit({ keyPrefix: "conversion", max: 20, windowMs: 60 * 1000 }));
   app.use("/api/storage", rateLimit({ keyPrefix: "storage", max: 120, windowMs: 60 * 1000 }));
   app.use(express.json({ limit: process.env["JSON_LIMIT"] ?? "25mb" }));
   app.use(express.urlencoded({ extended: true }));
@@ -113,6 +114,7 @@ function getAllowedOrigins() {
   }
 
   return [
+    "https://localhost",
     "http://localhost:3000",
     "http://127.0.0.1:3000",
     "http://localhost:5173",

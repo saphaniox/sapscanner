@@ -155,10 +155,7 @@ export function ExportDialog({ doc }: { doc: ScanDoc }) {
               Page numbers
               <span className="block text-xs text-muted-foreground">Centred in the footer</span>
             </span>
-            <Switch
-              checked={opts.pageNumbers}
-              onCheckedChange={(v) => patch({ pageNumbers: v })}
-            />
+            <Switch checked={opts.pageNumbers} onCheckedChange={(v) => patch({ pageNumbers: v })} />
           </label>
 
           <label className="flex items-center justify-between gap-4 text-sm">

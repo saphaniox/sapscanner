@@ -1,5 +1,14 @@
+import { convertWordOnServer } from "./conversion";
+import { findTool } from "@/models/tools";
 import { recognise } from "./ocr";
-import { downloadBlob, downloadImage, downloadText, pdfBlob, docFromImages, printBlob } from "./pdf";
+import {
+  downloadBlob,
+  downloadImage,
+  downloadText,
+  pdfBlob,
+  docFromImages,
+  printBlob,
+} from "./pdf";
 import {
   compressPdf,
   imagesToPdf,
@@ -56,17 +65,26 @@ const baseName = (file?: File) =>
 
 /** Parse "1-3, 7" into zero-based indices. */
 export function parseRanges(input: string, max: number) {
+  if (!Number.isInteger(max) || max < 1) throw new Error("This document has no pages.");
   const out: number[] = [];
   for (const part of input.split(/[,\s]+/).filter(Boolean)) {
-    const range = part.split("-").map((n) => parseInt(n, 10));
-    if (range.length === 2 && Number.isFinite(range[0]) && Number.isFinite(range[1])) {
-      const [a, b] = [range[0]!, range[1]!];
-      for (let i = Math.min(a, b); i <= Math.max(a, b); i++) out.push(i - 1);
-    } else if (Number.isFinite(range[0])) {
-      out.push(range[0]! - 1);
-    }
+    if (!/^\d+(-\d+)?$/.test(part)) throw new Error("Use page numbers or ranges, such as 1-3, 5.");
+    const [first, last = first] = part.split("-").map(Number);
+    if (
+      !Number.isSafeInteger(first) ||
+      !Number.isSafeInteger(last) ||
+      first! < 1 ||
+      last! < 1 ||
+      first! > max ||
+      last! > max
+    )
+      throw new Error(`Page numbers must be between 1 and ${max}.`);
+    for (let page = Math.min(first!, last!); page <= Math.max(first!, last!); page++)
+      out.push(page - 1);
+    if (out.length > 10000) throw new Error("Select fewer pages in one operation.");
   }
-  return out.filter((i) => i >= 0 && i < max);
+  if (!out.length) throw new Error("Enter the pages you want to use.");
+  return out;
 }
 
 async function readImages(files: File[], onProgress?: ToolRunContext["onProgress"]) {
@@ -110,7 +128,9 @@ export const TOOL_HANDLERS: Record<string, (ctx: ToolRunContext) => Promise<Tool
   },
   "word-to-pdf": async ({ files, onProgress }) => {
     onProgress?.("Reading the Word document", 40);
-    const { blob, text, title } = await docxToPdf(files[0]!);
+    const blob = await convertWordOnServer(files[0]!);
+    const title = baseName(files[0]);
+    const text = "";
     return {
       message: "PDF created from your Word document.",
       blob,
@@ -145,9 +165,14 @@ export const TOOL_HANDLERS: Record<string, (ctx: ToolRunContext) => Promise<Tool
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
       ctx.drawImage(img, 0, 0);
-      pages.push({ image: canvas.toDataURL(type, quality), width: canvas.width, height: canvas.height });
+      pages.push({
+        image: canvas.toDataURL(type, quality),
+        width: canvas.width,
+        height: canvas.height,
+      });
     }
-    pages.forEach((page, i) => downloadImage(page.image, `${baseName(files[i])}.${ext}`));
+    for (const [i, page] of pages.entries())
+      await downloadImage(page.image, `${baseName(files[i])}.${ext}`);
     return {
       message: `${pages.length} image${pages.length === 1 ? "" : "s"} converted to ${ext.toUpperCase()} and saved.`,
       images: pages,
@@ -203,20 +228,34 @@ export const TOOL_HANDLERS: Record<string, (ctx: ToolRunContext) => Promise<Tool
     };
   },
 
-  "extract-text": async ({ files, onProgress }) => {
+  "extract-text": async ({ files, values, onProgress }) => {
     const image = await fileToDataUrl(files[0]!);
-    const text = await recognise(image, (pct) => onProgress?.("Reading text", pct));
-    return { message: text ? "Text recognised." : "No readable text found.", text, filename: `${baseName(files[0])}.txt` };
+    const text = await recognise(
+      image,
+      (pct) => onProgress?.("Reading text", pct),
+      values["language"] ?? "eng",
+    );
+    return {
+      message: text ? "Text recognised." : "No readable text found.",
+      text,
+      filename: `${baseName(files[0])}.txt`,
+    };
   },
 
   "id-photo": async ({ files, values }) => {
     const ratios: Record<string, number> = { "35x45": 35 / 45, "50x50": 1, "51x51": 1 };
-    const photo = await idPhoto(await fileToDataUrl(files[0]!), ratios[values["ratio"] ?? "35x45"] ?? 35 / 45);
+    const photo = await idPhoto(
+      await fileToDataUrl(files[0]!),
+      ratios[values["ratio"] ?? "35x45"] ?? 35 / 45,
+    );
     return { message: "ID photo ready.", images: [photo] };
   },
 
   whiteboard: async ({ files, values }) => {
-    const cleaned = await cleanBackground(await fileToDataUrl(files[0]!), Number(values["strength"] ?? 1));
+    const cleaned = await cleanBackground(
+      await fileToDataUrl(files[0]!),
+      Number(values["strength"] ?? 1),
+    );
     return { message: "Whiteboard cleaned up.", images: [cleaned] };
   },
 
@@ -239,13 +278,21 @@ export const TOOL_HANDLERS: Record<string, (ctx: ToolRunContext) => Promise<Tool
       size: (values["size"] as PdfPageSize) ?? "a4",
       searchableText: false,
     });
-    return { message: `${pages.length} image${pages.length === 1 ? "" : "s"} converted.`, blob, filename: "images.pdf", images: pages };
+    return {
+      message: `${pages.length} image${pages.length === 1 ? "" : "s"} converted.`,
+      blob,
+      filename: "images.pdf",
+      images: pages,
+    };
   },
 
   "pdf-to-image": async ({ files, onProgress }) => {
     onProgress?.("Rendering pages");
     const pages = await pdfToImages(files[0]!);
-    return { message: `${pages.length} page${pages.length === 1 ? "" : "s"} rendered.`, images: pages };
+    return {
+      message: `${pages.length} page${pages.length === 1 ? "" : "s"} rendered.`,
+      images: pages,
+    };
   },
 
   "pdf-to-long-image": async ({ files, onProgress }) => {
@@ -269,19 +316,27 @@ export const TOOL_HANDLERS: Record<string, (ctx: ToolRunContext) => Promise<Tool
     const text = chunks.map((c, i) => `--- Page ${i + 1} ---\n${c}`).join("\n\n");
     const empty = chunks.every((c) => !c);
     return {
-      message: empty ? "This PDF has no text layer — try Extract Text with OCR instead." : "Text extracted.",
+      message: empty
+        ? "This PDF has no text layer — try Extract Text with OCR instead."
+        : "Text extracted.",
       text,
       filename: `${baseName(files[0])}.txt`,
     };
   },
 
   watermark: async ({ files, values }) => {
-    const marked = await watermarkImage(await fileToDataUrl(files[0]!), values["label"] ?? "CONFIDENTIAL");
+    const marked = await watermarkImage(
+      await fileToDataUrl(files[0]!),
+      values["label"] ?? "CONFIDENTIAL",
+    );
     return { message: "Watermark applied.", images: [marked] };
   },
 
   "erase-marks": async ({ files, values }) => {
-    const cleaned = await eraseMarks(await fileToDataUrl(files[0]!), Number(values["threshold"] ?? 190));
+    const cleaned = await eraseMarks(
+      await fileToDataUrl(files[0]!),
+      Number(values["threshold"] ?? 190),
+    );
     return { message: "Marks erased.", images: [cleaned] };
   },
 
@@ -294,13 +349,25 @@ export const TOOL_HANDLERS: Record<string, (ctx: ToolRunContext) => Promise<Tool
     onProgress?.("Rendering PDF pages");
     const pages = await pdfToImages(files[0]!, { scale: 1.8 });
     const docId = await saveImagesAsDoc(pages, baseName(files[0]), "import");
-    return { message: `${pages.length} page${pages.length === 1 ? "" : "s"} imported into your library.`, images: pages, docId };
+    return {
+      message: `${pages.length} page${pages.length === 1 ? "" : "s"} imported into your library.`,
+      images: pages,
+      docId,
+    };
   },
 
   "import-images": async ({ files, onProgress }) => {
     const pages = await readImages(files, onProgress);
-    const docId = await saveImagesAsDoc(pages, `Imported ${new Date().toLocaleDateString()}`, "import");
-    return { message: `${pages.length} image${pages.length === 1 ? "" : "s"} added to your library.`, images: pages, docId };
+    const docId = await saveImagesAsDoc(
+      pages,
+      `Imported ${new Date().toLocaleDateString()}`,
+      "import",
+    );
+    return {
+      message: `${pages.length} image${pages.length === 1 ? "" : "s"} added to your library.`,
+      images: pages,
+      docId,
+    };
   },
 
   "create-folder": async ({ values }) => {
@@ -322,8 +389,8 @@ export const TOOL_HANDLERS: Record<string, (ctx: ToolRunContext) => Promise<Tool
   "split-pdf": async ({ files, values }) => {
     const [first, second] = await splitPdfAt(files[0]!, Number(values["at"] ?? 1));
     const name = baseName(files[0]);
-    downloadBlob(first!, `${name}-part-1.pdf`);
-    downloadBlob(second!, `${name}-part-2.pdf`);
+    await downloadBlob(first!, `${name}-part-1.pdf`);
+    await downloadBlob(second!, `${name}-part-2.pdf`);
     return { message: "Split into two PDFs — both downloaded." };
   },
 
@@ -332,7 +399,11 @@ export const TOOL_HANDLERS: Record<string, (ctx: ToolRunContext) => Promise<Tool
     const indices = parseRanges(values["pages"] ?? "", count);
     if (!indices.length) throw new Error(`Enter pages between 1 and ${count}`);
     const blob = await pickPages(files[0]!, indices);
-    return { message: `${indices.length} page${indices.length === 1 ? "" : "s"} extracted.`, blob, filename: `${baseName(files[0])}-pages.pdf` };
+    return {
+      message: `${indices.length} page${indices.length === 1 ? "" : "s"} extracted.`,
+      blob,
+      filename: `${baseName(files[0])}-pages.pdf`,
+    };
   },
 
   "reorder-pages": async ({ files, values }) => {
@@ -350,16 +421,30 @@ export const TOOL_HANDLERS: Record<string, (ctx: ToolRunContext) => Promise<Tool
 
   "compress-pdf": async ({ files, values, onProgress }) => {
     onProgress?.("Recompressing");
-    const blob = await compressPdf(files[0]!, (values["level"] as "low" | "medium" | "high") ?? "medium");
+    const blob = await compressPdf(
+      files[0]!,
+      (values["level"] as "low" | "medium" | "high") ?? "medium",
+    );
     const saved = Math.max(0, Math.round((1 - blob.size / files[0]!.size) * 100));
-    return { message: `Compressed by about ${saved}%.`, blob, filename: `${baseName(files[0])}-compressed.pdf` };
+    return {
+      message:
+        saved > 0
+          ? `Reduced by ${saved}% while preserving text and graphics.`
+          : "This PDF is already compact. Original quality preserved.",
+      blob,
+      filename: `${baseName(files[0])}-compressed.pdf`,
+    };
   },
 
   "lock-pdf": async ({ files, values, onProgress }) => {
     if (!values["password"]) throw new Error("Choose a password first");
     onProgress?.("Encrypting");
     const blob = await lockPdf(files[0]!, values["password"]);
-    return { message: "PDF locked with your password.", blob, filename: `${baseName(files[0])}-locked.pdf` };
+    return {
+      message: "PDF locked with your password.",
+      blob,
+      filename: `${baseName(files[0])}-locked.pdf`,
+    };
   },
 
   "unlock-pdf": async ({ files, values, onProgress }) => {
@@ -396,13 +481,28 @@ export const TOOL_HANDLERS: Record<string, (ctx: ToolRunContext) => Promise<Tool
     });
     const bytes = Math.round((shrunk.image.length * 3) / 4);
     const saved = Math.max(0, Math.round((1 - bytes / source.size) * 100));
-    return { message: `Compressed by about ${saved}%.`, images: [shrunk] };
+    return {
+      message:
+        saved > 0
+          ? `Reduced by ${saved}% while preserving text and graphics.`
+          : "This PDF is already compact. Original quality preserved.",
+      images: [shrunk],
+    };
   },
 };
 
 export async function runTool(id: string, ctx: ToolRunContext) {
   const handler = TOOL_HANDLERS[id];
   if (!handler) throw new Error("That tool is not available yet");
+  const tool = findTool(id);
+  if (!tool) throw new Error("Unknown tool");
+  if (["pdf", "pdfs", "image", "images", "docx", "files"].includes(tool.input) && !ctx.files.length)
+    throw new Error("Choose a file before running this tool.");
+  if (ctx.files.some((file) => !file.size)) throw new Error("Empty files cannot be processed.");
+  if (id === "id-cards" && ctx.files.length !== 2) throw new Error("Choose front and back images.");
+  if (id === "merge-pdf" && ctx.files.length < 2) throw new Error("Choose at least two PDFs.");
+  if (id === "text-to-pdf" && !ctx.values["body"]?.trim())
+    throw new Error("Enter text to create a PDF.");
   return handler(ctx);
 }
 
@@ -414,7 +514,19 @@ export async function outcomeToLibrary(outcome: ToolOutcome, title: string) {
 
 export async function outcomeToPdf(outcome: ToolOutcome, title: string) {
   if (outcome.blob) return outcome.blob;
-  if (outcome.images?.length) return pdfBlob(docFromImages(outcome.images, title), { ...{ size: "fit" as PdfPageSize, orientation: "auto" as const, margin: 0, quality: 0.9, pageNumbers: false, watermark: "", password: "", searchableText: false } });
+  if (outcome.images?.length)
+    return pdfBlob(docFromImages(outcome.images, title), {
+      ...{
+        size: "fit" as PdfPageSize,
+        orientation: "auto" as const,
+        margin: 0,
+        quality: 0.9,
+        pageNumbers: false,
+        watermark: "",
+        password: "",
+        searchableText: false,
+      },
+    });
   if (outcome.text) {
     const { textToPdfBlob } = await import("./textPdf");
     return textToPdfBlob(outcome.text, title);

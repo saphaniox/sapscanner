@@ -23,7 +23,10 @@ const SHARED_KEY = "/__shared-file";
 /** Open any received document (PDF, image or text) for reading inside the app. */
 export async function openFile(
   file: File | Blob,
-  { password, onProgress }: { password?: string | undefined; onProgress?: ((m: string) => void) | undefined } = {},
+  {
+    password,
+    onProgress,
+  }: { password?: string | undefined; onProgress?: ((m: string) => void) | undefined } = {},
 ): Promise<OpenedDoc> {
   const name = (file as File).name || "Document";
   const type = file.type || guessType(name);
@@ -91,7 +94,15 @@ export function registerFileHandling() {
 
 /** Chromium file handlers deliver launch files through this queue. */
 export function onLaunchFiles(handler: (file: File) => void) {
-  const queue = (window as unknown as { launchQueue?: { setConsumer: (c: (params: { files: Array<{ getFile: () => Promise<File> }> }) => void) => void } }).launchQueue;
+  const queue = (
+    window as unknown as {
+      launchQueue?: {
+        setConsumer: (
+          c: (params: { files: Array<{ getFile: () => Promise<File> }> }) => void,
+        ) => void;
+      };
+    }
+  ).launchQueue;
   if (!queue) return;
   queue.setConsumer(async (params) => {
     const handle = params.files?.[0];

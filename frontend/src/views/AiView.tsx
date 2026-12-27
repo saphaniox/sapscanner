@@ -1,12 +1,12 @@
+import { getStoredAuthToken } from "@/controllers/auth";
 import { useEffect, useRef, useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
 import { Bot, ImagePlus, Loader2, SendHorizontal, WifiOff, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { fileToDataUrl } from "@/controllers/imageTools";
-import { askAi } from "@/lib/ai.functions";
+import { askAi } from "@/controllers/ai";
 import { MobileShell } from "@/views/MobileShell";
 
 export type AiTask = "chat" | "solver" | "translate" | "count" | "summarise";
@@ -50,8 +50,11 @@ const COPY: Record<
 type Turn = { role: "user" | "assistant"; content: string };
 
 export function AiView({ task }: { task: AiTask }) {
-  const ask = useServerFn(askAi);
+  const ask = askAi;
   const copy = COPY[task];
+  const sending = useRef(false);
+  const generation = useRef(0);
+  const [consent, setConsent] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
@@ -61,6 +64,7 @@ export function AiView({ task }: { task: AiTask }) {
   const [online, setOnline] = useState(true);
 
   useEffect(() => {
+    generation.current += 1;
     setTurns([]);
     setDraft("");
     setImage(null);
@@ -78,37 +82,64 @@ export function AiView({ task }: { task: AiTask }) {
   }, []);
 
   async function send() {
+    if (sending.current || !online || !consent) return;
+    if (!getStoredAuthToken()) {
+      toast.error("Sign in from Account to use AI tools.");
+      return;
+    }
+    const requestGeneration = generation.current;
+    const previousDraft = draft;
     const text = draft.trim() || (image ? "Please look at this image." : "");
     if (!text) return;
 
     const next: Turn[] = [...turns, { role: "user", content: text }];
     setTurns(next);
     setDraft("");
+    sending.current = true;
     setBusy(true);
 
     try {
       const result = await ask({
         data: {
+          token: getStoredAuthToken(),
           task,
           messages: next.slice(-12),
           ...(image ? { image } : {}),
           ...(task === "translate" ? { language } : {}),
         },
       });
+      if (generation.current !== requestGeneration) return;
       setTurns([...next, { role: "assistant", content: result.text }]);
       setImage(null);
     } catch (error) {
-      setTurns(next);
+      if (generation.current !== requestGeneration) return;
+      setTurns(turns);
+      setDraft(previousDraft);
       toast.error(
         error instanceof Error ? error.message : "The assistant could not answer just now",
       );
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   }
 
   return (
     <MobileShell title={copy.title} subtitle={copy.subtitle}>
+      <div className="panel mb-4 p-4 text-sm">
+        <p>
+          AI tools send your submitted text and photos to the configured AI provider. Avoid sharing
+          sensitive information. AI answers can be inaccurate.
+        </p>
+        <label className="mt-3 flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={consent}
+            onChange={(event) => setConsent(event.target.checked)}
+          />
+          I agree to send my submissions for AI processing.
+        </label>
+      </div>
       {!online ? (
         <div className="panel mb-4 flex items-start gap-3 p-4">
           <WifiOff className="mt-0.5 size-5 text-muted-foreground" />
@@ -191,7 +222,14 @@ export function AiView({ task }: { task: AiTask }) {
             className="hidden"
             onChange={async (event) => {
               const file = event.target.files?.[0];
-              if (file) setImage(await fileToDataUrl(file));
+              try {
+                if (file && file.size > 6_000_000)
+                  throw new Error("Choose an image smaller than 6 MB.");
+                if (file) setImage(await fileToDataUrl(file));
+              } catch (error) {
+                toast.error(error instanceof Error ? error.message : "Could not attach image");
+              }
+              event.target.value = "";
             }}
           />
           <Button
@@ -203,6 +241,8 @@ export function AiView({ task }: { task: AiTask }) {
             <ImagePlus className="size-4" />
           </Button>
           <Input
+            aria-label="Message to the assistant"
+            disabled={busy}
             value={draft}
             placeholder={copy.placeholder}
             onChange={(event) => setDraft(event.target.value)}
@@ -216,7 +256,7 @@ export function AiView({ task }: { task: AiTask }) {
           <Button
             size="icon"
             aria-label="Send"
-            disabled={busy || !online || (!draft.trim() && !image)}
+            disabled={!consent || busy || !online || (!draft.trim() && !image)}
             onClick={send}
           >
             {busy ? (

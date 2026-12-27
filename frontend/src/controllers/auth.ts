@@ -1,4 +1,13 @@
 const API_BASE = import.meta.env["VITE_API_BASE_URL"] ?? "http://127.0.0.1:4000";
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
 const TOKEN_KEY = "sapscanner:auth-token";
 
 export type PlanId = "free" | "pro" | "team";
@@ -117,12 +126,15 @@ export async function loginWithGoogleCredential(credential: string) {
   });
 }
 
-async function apiRequest<T>(
+export async function apiRequest<T>(
   path: string,
   options: { method?: string; body?: unknown; token?: string } = {},
 ) {
   const init: RequestInit = {
     method: options.method ?? "GET",
+    signal: AbortSignal.timeout(
+      path.startsWith("/api/conversion/") ? 100000 : path === "/api/ai" ? 65000 : 15000,
+    ),
     headers: {
       "Content-Type": "application/json",
       ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
@@ -138,7 +150,7 @@ async function apiRequest<T>(
   };
 
   if (!response.ok || !payload.ok || payload.data === undefined) {
-    throw new Error(payload.error?.message ?? "Request failed");
+    throw new ApiError(payload.error?.message ?? "Request failed", response.status);
   }
 
   return payload.data;

@@ -1,0 +1,186 @@
+# Feature test results
+
+- **PASS** PDF page count
+- **PASS** Merge PDFs
+- **PASS** Extract pages
+- **PASS** Reorder pages
+- **PASS** Split PDF
+- **PASS** Rotate PDF
+- **PASS** Page numbers
+- **PASS** Page range parsing
+- **PASS** Files to ZIP
+- **PASS** Split single-page PDF rejects invalid operation
+- **PASS** Text to PDF
+- **PASS** Word document creation
+- **FAIL** Screen HTTP response /: fetch failed
+- **FAIL** Screen HTTP response /files: fetch failed
+- **FAIL** Screen HTTP response /recent: fetch failed
+- **FAIL** Screen HTTP response /tools: fetch failed
+- **FAIL** Screen HTTP response /scan: fetch failed
+- **FAIL** Screen HTTP response /open: fetch failed
+- **FAIL** Screen HTTP response /compress: fetch failed
+- **FAIL** Screen HTTP response /settings: fetch failed
+- **FAIL** Screen HTTP response /trash: fetch failed
+- **FAIL** Screen HTTP response /account: fetch failed
+- **FAIL** Screen HTTP response /auth: fetch failed
+- **FAIL** Screen HTTP response /ai: fetch failed
+- **FAIL** Screen HTTP response /admin: fetch failed
+- **PASS** Image export image/png
+- **PASS** Image export image/webp
+- **PASS** Image export image/jpeg
+- **PASS** Scan to PDF: available handler or screen
+- **PASS** ID Cards: available handler or screen
+- **PASS** ID Cards: missing input
+- **PASS** Extract Text: available handler or screen
+- **PASS** Extract Text: missing input
+- **PASS** ID Photo Maker: available handler or screen
+- **PASS** ID Photo Maker: missing input
+- **PASS** Book: available handler or screen
+- **PASS** Whiteboard: available handler or screen
+- **PASS** Whiteboard: missing input
+- **PASS** Timestamp: available handler or screen
+- **PASS** Timestamp: missing input
+- **PASS** Scan Code: available handler or screen
+- **PASS** Scan Code: missing input
+- **PASS** Image to PDF: available handler or screen
+- **PASS** Image to PDF: missing input
+- **PASS** PDF to image: available handler or screen
+- **PASS** PDF to image: missing input
+- **PASS** PDF to long image: available handler or screen
+- **PASS** PDF to long image: missing input
+- **PASS** Text to PDF: available handler or screen
+- **PASS** PDF to text: available handler or screen
+- **PASS** PDF to text: missing input
+- **PASS** PDF to Word: available handler or screen
+- **PASS** PDF to Word: missing input
+- **PASS** Word to PDF: available handler or screen
+- **PASS** Word to PDF: missing input
+- **PASS** Change image format: available handler or screen
+- **PASS** Change image format: missing input
+- **PASS** PDF to CSV: available handler or screen
+- **PASS** PDF to CSV: missing input
+- **PASS** Word to text: available handler or screen
+- **PASS** Word to text: missing input
+- **PASS** Files to ZIP: available handler or screen
+- **PASS** Files to ZIP: missing input
+- **PASS** Compress a folder: available handler or screen
+- **PASS** Document Assistant: available handler or screen
+- **PASS** Step-by-step Solver: available handler or screen
+- **PASS** Photo translation: available handler or screen
+- **PASS** CountCam: available handler or screen
+- **PASS** Summarise: available handler or screen
+- **PASS** Compress files: available handler or screen
+- **PASS** Add text: available handler or screen
+- **PASS** Annotate: available handler or screen
+- **PASS** Sign: available handler or screen
+- **PASS** Add Watermark: available handler or screen
+- **PASS** Add Watermark: missing input
+- **PASS** Erase Marks: available handler or screen
+- **PASS** Erase Marks: missing input
+- **PASS** Restore Photo: available handler or screen
+- **PASS** Restore Photo: missing input
+- **PASS** Open / read file: available handler or screen
+- **PASS** Import files: available handler or screen
+- **PASS** Import files: missing input
+- **PASS** Import images: available handler or screen
+- **PASS** Import images: missing input
+- **PASS** Create folder: available handler or screen
+- **PASS** Recycle bin: available handler or screen
+- **PASS** Print: available handler or screen
+- **PASS** Print: missing input
+- **PASS** Merge PDF: available handler or screen
+- **PASS** Merge PDF: missing input
+- **PASS** Split PDF: available handler or screen
+- **PASS** Split PDF: missing input
+- **PASS** Extract PDF pages: available handler or screen
+- **PASS** Extract PDF pages: missing input
+- **PASS** Reorder pages: available handler or screen
+- **PASS** Reorder pages: missing input
+- **PASS** Rotate pages: available handler or screen
+- **PASS** Rotate pages: missing input
+- **PASS** Compress: available handler or screen
+- **PASS** Compress: missing input
+- **PASS** Lock PDF: available handler or screen
+- **PASS** Lock PDF: missing input
+- **PASS** Unlock PDF: available handler or screen
+- **PASS** Unlock PDF: missing input
+- **PASS** Manage pages: available handler or screen
+- **PASS** Add page numbers: available handler or screen
+- **PASS** Add page numbers: missing input
+- **PASS** Greyscale PDF: available handler or screen
+- **PASS** Greyscale PDF: missing input
+- **PASS** Compress image: available handler or screen
+- **PASS** Compress image: missing input
+- **PASS** ZIP fallback without deflate-raw support
+- **PASS** Empty long-image input rejected
+- **PASS** Oversized long-image input rejected
+- **PASS** Invalid range rejected: 1-9999999999
+- **PASS** Invalid range rejected: 0
+- **PASS** Invalid range rejected: abc
+- **PASS** Invalid range rejected: 1.5
+- **PASS** Invalid range rejected: empty
+- **PASS** PDF compression preserves vector page geometry
+- **PASS** OCR language accepted: English
+- **PASS** OCR language accepted: Swahili
+- **PASS** OCR language accepted: French
+- **PASS** OCR language accepted: Spanish
+- **PASS** OCR language accepted: Portuguese
+- **PASS** OCR language accepted: Arabic
+- **PASS** OCR language accepted: Hindi
+- **PASS** OCR language accepted: Chinese (Simplified)
+- **PASS** Invalid OCR language rejected
+
+## Feature inventory
+
+- Scan to PDF: UI/browser test blocked; not certified
+- ID Cards: UI/browser test blocked; not certified
+- Extract Text: UI/browser test blocked; not certified
+- ID Photo Maker: UI/browser test blocked; not certified
+- Book: UI/browser test blocked; not certified
+- Whiteboard: UI/browser test blocked; not certified
+- Timestamp: UI/browser test blocked; not certified
+- Scan Code: UI/browser test blocked; not certified
+- Image to PDF: UI/browser test blocked; not certified
+- PDF to image: UI/browser test blocked; not certified
+- PDF to long image: UI/browser test blocked; not certified
+- Text to PDF: Processing test passed; UI untested
+- PDF to text: UI/browser test blocked; not certified
+- PDF to Word: UI/browser test blocked; not certified
+- Word to PDF: UI/browser test blocked; not certified
+- Change image format: UI/browser test blocked; not certified
+- PDF to CSV: UI/browser test blocked; not certified
+- Word to text: UI/browser test blocked; not certified
+- Files to ZIP: Processing test passed; UI untested
+- Compress a folder: UI/browser test blocked; not certified
+- Document Assistant: UI/browser test blocked; not certified
+- Step-by-step Solver: UI/browser test blocked; not certified
+- Photo translation: UI/browser test blocked; not certified
+- CountCam: UI/browser test blocked; not certified
+- Summarise: UI/browser test blocked; not certified
+- Compress files: UI/browser test blocked; not certified
+- Add text: UI/browser test blocked; not certified
+- Annotate: UI/browser test blocked; not certified
+- Sign: UI/browser test blocked; not certified
+- Add Watermark: UI/browser test blocked; not certified
+- Erase Marks: UI/browser test blocked; not certified
+- Restore Photo: UI/browser test blocked; not certified
+- Open / read file: UI/browser test blocked; not certified
+- Import files: UI/browser test blocked; not certified
+- Import images: UI/browser test blocked; not certified
+- Create folder: UI/browser test blocked; not certified
+- Recycle bin: UI/browser test blocked; not certified
+- Print: UI/browser test blocked; not certified
+- Merge PDF: UI/browser test blocked; not certified
+- Split PDF: Processing test passed; UI untested
+- Extract PDF pages: UI/browser test blocked; not certified
+- Reorder pages: Processing test passed; UI untested
+- Rotate pages: UI/browser test blocked; not certified
+- Compress: UI/browser test blocked; not certified
+- Lock PDF: UI/browser test blocked; not certified
+- Unlock PDF: UI/browser test blocked; not certified
+- Manage pages: UI/browser test blocked; not certified
+- Add page numbers: UI/browser test blocked; not certified
+- Greyscale PDF: UI/browser test blocked; not certified
+- Compress image: UI/browser test blocked; not certified
+
+Backend tests run separately. Browser automation host unavailable. No phone used. AI calls, checkout, ads and external services are not certified.

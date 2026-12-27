@@ -121,11 +121,7 @@ async function unzipEntry(buffer: ArrayBuffer, wanted: string) {
 }
 
 const escapeXml = (value: string) =>
-  value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+  value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** Build a real .docx from paragraphs of text. */
 export function docxFromText(title: string, paragraphs: string[]) {
@@ -181,7 +177,10 @@ export async function pdfToDocx(file: File, fallbackText?: string) {
   const joined = pages.join("\n\n").trim() || (fallbackText ?? "").trim();
   if (!joined) throw new Error("This PDF has no text layer — run Extract Text (OCR) first.");
   const title = file.name.replace(/\.pdf$/i, "");
-  const paragraphs = joined.split(/\n{1,}/).map((p) => p.trim()).filter(Boolean);
+  const paragraphs = joined
+    .split(/\n{1,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
   return { blob: docxFromText(title, paragraphs), text: joined, title };
 }
 

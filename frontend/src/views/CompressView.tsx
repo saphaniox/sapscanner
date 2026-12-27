@@ -1,5 +1,15 @@
 import { useMemo, useRef, useState } from "react";
-import { Download, FileArchive, FolderOpen, FolderTree, HardDrive, Loader2, Trash2, Upload, X } from "lucide-react";
+import {
+  Download,
+  FileArchive,
+  FolderOpen,
+  FolderTree,
+  HardDrive,
+  Loader2,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDeleteButton } from "@/components/ConfirmDeleteButton";
 import { Button } from "@/components/ui/button";
@@ -93,10 +103,13 @@ export function CompressView() {
           done.push({ ...result, folder });
           setResults([...done]);
         } catch (error) {
-          toast.error(`${entry.file.name}: ${error instanceof Error ? error.message : "could not be compressed"}`);
+          toast.error(
+            `${entry.file.name}: ${error instanceof Error ? error.message : "could not be compressed"}`,
+          );
         }
       }
-      if (done.length) toast.success(`${done.length} file${done.length === 1 ? "" : "s"} compressed`);
+      if (done.length)
+        toast.success(`${done.length} file${done.length === 1 ? "" : "s"} compressed`);
     } finally {
       setBusy(false);
       setProgress(null);
@@ -118,7 +131,10 @@ export function CompressView() {
   }
 
   return (
-    <MobileShell title="Compress" subtitle="Shrink files, folders or a whole drive right here on your device">
+    <MobileShell
+      title="Compress"
+      subtitle="Shrink files, folders or a whole drive right here on your device"
+    >
       <div className="panel space-y-4 p-4">
         <input
           ref={fileRef}
@@ -193,16 +209,14 @@ export function CompressView() {
                 </li>
               ))}
               {picked.length > 400 ? (
-                <li className="text-xs text-muted-foreground">
-                  …and {picked.length - 400} more
-                </li>
+                <li className="text-xs text-muted-foreground">…and {picked.length - 400} more</li>
               ) : null}
             </ul>
           </>
         ) : (
           <p className="text-sm text-muted-foreground">
-            Pick single files, a folder, or grant access to a whole drive. Photos, videos and PDFs are
-            re-encoded; everything else is packed losslessly. Nothing leaves this device.
+            Pick single files, a folder, or grant access to a whole drive. Photos, videos and PDFs
+            are re-encoded; everything else is packed losslessly. Nothing leaves this device.
           </p>
         )}
 
@@ -251,13 +265,20 @@ export function CompressView() {
               {Math.max(0, Math.round((1 - totalAfter / Math.max(1, totalBefore)) * 100))}% saved
             </p>
             <Button size="sm" variant="secondary" disabled={packing} onClick={downloadAll}>
-              {packing ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
+              {packing ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Download className="size-4" />
+              )}
               Download all (.zip)
             </Button>
           </div>
           <ul className="max-h-[60vh] space-y-3 overflow-y-auto">
             {results.map((result, i) => (
-              <li key={`${result.folder}-${result.name}-${i}`} className="flex items-center gap-3 rounded-lg border border-border p-2">
+              <li
+                key={`${result.folder}-${result.name}-${i}`}
+                className="flex items-center gap-3 rounded-lg border border-border p-2"
+              >
                 {result.kind === "image" && result.preview ? (
                   <img src={result.preview} alt="" className="size-12 rounded object-cover" />
                 ) : (
@@ -269,10 +290,15 @@ export function CompressView() {
                   <span className="block truncate text-sm font-medium">{result.name}</span>
                   <span className="block truncate text-xs text-muted-foreground">
                     {result.folder ? `${result.folder} · ` : ""}
-                    {formatBytes(result.before)} → {formatBytes(result.after)} · {result.saved}% smaller
+                    {formatBytes(result.before)} → {formatBytes(result.after)} · {result.saved}%
+                    smaller
                   </span>
                 </span>
-                <Button size="sm" variant="secondary" onClick={() => downloadBlob(result.blob, result.name)}>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => downloadBlob(result.blob, result.name)}
+                >
                   <Download className="size-4" /> Save
                 </Button>
                 <Button

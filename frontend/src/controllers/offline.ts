@@ -1,3 +1,4 @@
+import { isNativeApp } from "./native";
 export const OFFLINE_ROUTES = [
   "/",
   "/scan",
@@ -14,8 +15,7 @@ export const OFFLINE_ROUTES = [
 ] as const;
 
 export type OfflineServiceWorkerMessage =
-  | { type: "OFFLINE_CACHE_READY"; version: string }
-  | { type: "SW_ACTIVATED"; version: string };
+  { type: "OFFLINE_CACHE_READY"; version: string } | { type: "SW_ACTIVATED"; version: string };
 
 export type OfflineSupportOptions = {
   onReady?: (version: string) => void;
@@ -23,7 +23,7 @@ export type OfflineSupportOptions = {
 };
 
 export function supportsOfflineApp() {
-  return typeof navigator !== "undefined" && "serviceWorker" in navigator;
+  return !isNativeApp() && typeof navigator !== "undefined" && "serviceWorker" in navigator;
 }
 
 export async function registerOfflineSupport(options: OfflineSupportOptions = {}) {

@@ -4,7 +4,13 @@ export async function decodeCode(image: string): Promise<string | null> {
   img.src = image;
   await img.decode();
 
-  const Detector = (window as unknown as { BarcodeDetector?: new (o?: unknown) => { detect: (s: ImageBitmapSource) => Promise<Array<{ rawValue: string }>> } }).BarcodeDetector;
+  const Detector = (
+    window as unknown as {
+      BarcodeDetector?: new (o?: unknown) => {
+        detect: (s: ImageBitmapSource) => Promise<Array<{ rawValue: string }>>;
+      };
+    }
+  ).BarcodeDetector;
   if (Detector) {
     try {
       const detector = new Detector();

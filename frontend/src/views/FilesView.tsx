@@ -1,3 +1,4 @@
+import { LibraryStatus } from "@/views/LibraryStatus";
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Camera, FolderOpen, Layers, Loader2, Search, Star, Trash2 } from "lucide-react";
@@ -5,7 +6,13 @@ import { toast } from "sonner";
 import { ConfirmDeleteButton } from "@/components/ConfirmDeleteButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MobileShell } from "@/views/MobileShell";
 import { DocCard } from "@/views/DocCard";
@@ -83,7 +90,12 @@ export function FilesView() {
             <SelectItem value="pages">Most pages</SelectItem>
           </SelectContent>
         </Select>
-        <Button variant="secondary" size="icon" aria-label="Recycle bin" onClick={() => navigate({ to: "/trash" })}>
+        <Button
+          variant="secondary"
+          size="icon"
+          aria-label="Recycle bin"
+          onClick={() => navigate({ to: "/trash" })}
+        >
           <Trash2 className="size-4" />
         </Button>
       </div>
@@ -97,7 +109,9 @@ export function FilesView() {
         </TabsList>
       </Tabs>
 
-      {lib.loading ? (
+      {lib.error ? (
+        <LibraryStatus error={lib.error} retry={lib.refresh} />
+      ) : lib.loading ? (
         <div className="flex justify-center py-16 text-muted-foreground">
           <Loader2 className="size-6 animate-spin" />
         </div>

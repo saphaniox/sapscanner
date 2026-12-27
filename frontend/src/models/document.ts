@@ -9,9 +9,7 @@ export async function listAllDocs(): Promise<ScanDoc[]> {
   const allKeys = (await keys()) as string[];
   const docKeys = allKeys.filter((k) => typeof k === "string" && k.startsWith(PREFIX));
   const docs = await Promise.all(docKeys.map((k) => get<ScanDoc>(k)));
-  return docs
-    .filter((d): d is ScanDoc => Boolean(d))
-    .sort((a, b) => b.updatedAt - a.updatedAt);
+  return docs.filter((d): d is ScanDoc => Boolean(d)).sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
 export async function listDocs(): Promise<ScanDoc[]> {
@@ -100,7 +98,10 @@ export async function duplicateDoc(doc: ScanDoc) {
 /** Merge several documents into a single new document, in the order supplied. */
 export async function mergeDocs(docs: ScanDoc[], title?: string) {
   const pages = docs.flatMap((d) => d.pages.map((p) => ({ ...p, id: newId() })));
-  const merged = createDoc(pages, title ?? `${docs[0]?.title ?? "Merged"} + ${docs.length - 1} more`);
+  const merged = createDoc(
+    pages,
+    title ?? `${docs[0]?.title ?? "Merged"} + ${docs.length - 1} more`,
+  );
   return saveDoc(merged);
 }
 

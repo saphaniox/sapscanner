@@ -38,3 +38,14 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Android build products and private signing configuration
+frontend/android/.gradle/
+frontend/android/**/build/
+frontend/android/local.properties
+frontend/android/key.properties
+*.jks
+*.keystore
+
+# Vercel local configuration and build output
+frontend/.vercel/

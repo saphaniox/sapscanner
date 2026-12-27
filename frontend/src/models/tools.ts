@@ -1,3 +1,4 @@
+import { OCR_LANGUAGES } from "./ocr";
 import {
   BookOpenText,
   Combine,
@@ -101,10 +102,20 @@ export const TOOLS: Tool[] = [
     id: "extract-text",
     label: "Extract Text",
     group: "Scan",
-    description: "Read the text out of a photo with on-device OCR.",
+    description:
+      "Read text from a photo in your selected language. Each language needs an initial download.",
     icon: Type,
     tone: "blue",
     input: "image",
+    fields: [
+      {
+        key: "language",
+        label: "Text language",
+        type: "select",
+        defaultValue: "eng",
+        options: OCR_LANGUAGES,
+      },
+    ],
   },
   {
     id: "id-photo",
@@ -251,7 +262,8 @@ export const TOOLS: Tool[] = [
     id: "pdf-to-word",
     label: "PDF to Word",
     group: "Convert",
-    description: "Turn a PDF into an editable Word (.docx) document.",
+    description:
+      "Extract PDF text into an editable Word document. Original layout, tables and images are not preserved.",
     icon: FileType2,
     tone: "blue",
     input: "pdf",
@@ -261,7 +273,8 @@ export const TOOLS: Tool[] = [
     id: "word-to-pdf",
     label: "Word to PDF",
     group: "Convert",
-    description: "Convert a Word .docx file into a tidy, selectable PDF.",
+    description:
+      "Upload your DOCX to the server for PDF conversion. Preserves layout where supported; requires sign-in and internet.",
     icon: FileType,
     tone: "red",
     input: "docx",
@@ -303,7 +316,7 @@ export const TOOLS: Tool[] = [
   },
   {
     id: "pdf-to-excel",
-    label: "PDF to Excel",
+    label: "PDF to CSV",
     group: "Convert",
     description: "Pull table rows out of a PDF into a spreadsheet (.csv) file.",
     icon: LayoutGrid,
@@ -449,7 +462,7 @@ export const TOOLS: Tool[] = [
     id: "watermark",
     label: "Add Watermark",
     group: "Edit",
-    description: "Overlay a diagonal watermark on an image or PDF.",
+    description: "Overlay a diagonal watermark on an image.",
     icon: Copy,
     tone: "teal",
     input: "image",
@@ -614,23 +627,12 @@ export const TOOLS: Tool[] = [
     id: "compress-pdf",
     label: "Compress",
     group: "Other",
-    description: "Shrink a PDF for email and messaging.",
+    description:
+      "Optimize PDF structure without rasterizing text or graphics. Already compact files may not shrink.",
     icon: Minimize2,
     tone: "amber",
     input: "pdf",
-    fields: [
-      {
-        key: "level",
-        label: "Compression",
-        type: "select",
-        defaultValue: "medium",
-        options: [
-          { value: "low", label: "Light — best quality" },
-          { value: "medium", label: "Balanced" },
-          { value: "high", label: "Strong — smallest file" },
-        ],
-      },
-    ],
+    fields: [],
   },
   {
     id: "lock-pdf",

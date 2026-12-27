@@ -1,0 +1,6 @@
+android/
+.npm-cache/
+.output/
+node_modules/
+.env
+.env.*

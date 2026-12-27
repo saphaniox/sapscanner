@@ -1,3 +1,5 @@
+import { conversionCapabilities, wordToPdf } from "../controllers/conversionController.js";
+import { askAi } from "../controllers/aiController.js";
 import { Router } from "express";
 
 import {
@@ -25,6 +27,9 @@ import { downloadFile, listFiles, uploadFile } from "../controllers/storageContr
 
 const router = Router();
 
+router.get("/conversion/capabilities", conversionCapabilities);
+router.post("/conversion/word-to-pdf", requireAuth, wordToPdf);
+router.post("/ai", requireAuth, askAi);
 router.get("/health", showHealth);
 router.get("/app", showAppInfo);
 router.get("/auth/config", showAuthConfig);

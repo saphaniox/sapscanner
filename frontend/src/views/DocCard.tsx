@@ -35,8 +35,8 @@ export function DocCard({
           {doc.title}
         </Link>
         <p className="mt-0.5 truncate text-xs text-muted-foreground">
-          {doc.pages.length} page{doc.pages.length === 1 ? "" : "s"} · {doc.folder || DEFAULT_FOLDER} ·{" "}
-          {new Date(doc.updatedAt).toLocaleDateString()}
+          {doc.pages.length} page{doc.pages.length === 1 ? "" : "s"} ·{" "}
+          {doc.folder || DEFAULT_FOLDER} · {new Date(doc.updatedAt).toLocaleDateString()}
         </p>
       </div>
       <div className="flex shrink-0 items-center">

@@ -28,32 +28,42 @@ export async function pdfToImages(
   const lib = await pdfjs();
   const data = new Uint8Array(await file.arrayBuffer());
   const doc = await lib.getDocument({ data, password: password || undefined }).promise;
-  const out: RenderedPage[] = [];
-  const last = maxPages ? Math.min(doc.numPages, maxPages) : doc.numPages;
-  for (let i = 1; i <= last; i++) {
-    const page = await doc.getPage(i);
-    const viewport = page.getViewport({ scale });
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(viewport.width);
-    canvas.height = Math.round(viewport.height);
-    const ctx = canvas.getContext("2d")!;
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    await page.render({ canvas, canvasContext: ctx, viewport } as never).promise;
-    out.push({
-      image: canvas.toDataURL("image/jpeg", quality),
-      width: canvas.width,
-      height: canvas.height,
-    });
+  try {
+    const out: RenderedPage[] = [];
+    const last = maxPages ? Math.min(doc.numPages, maxPages) : doc.numPages;
+    for (let i = 1; i <= last; i++) {
+      const page = await doc.getPage(i);
+      const initial = page.getViewport({ scale });
+      const safeScale =
+        scale * Math.min(1, Math.sqrt(16_000_000 / (initial.width * initial.height)));
+      const viewport = page.getViewport({ scale: safeScale });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(viewport.width);
+      canvas.height = Math.round(viewport.height);
+      const ctx = canvas.getContext("2d")!;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvas, canvasContext: ctx, viewport } as never).promise;
+      out.push({
+        image: canvas.toDataURL("image/jpeg", quality),
+        width: canvas.width,
+        height: canvas.height,
+      });
+    }
+    return out;
+  } finally {
+    await doc.destroy();
   }
-  await (doc as unknown as { destroy: () => Promise<void> }).destroy();
-  return out;
 }
 
 /** Stitch rendered pages into one tall image ("PDF to long image"). */
 export async function stitchLongImage(pages: RenderedPage[], gap = 0) {
+  if (!pages.length) throw new Error("No pages to combine.");
   const width = Math.max(...pages.map((p) => p.width));
-  const height = pages.reduce((sum, p) => sum + (p.height * width) / p.width, 0) + gap * (pages.length - 1);
+  const height =
+    pages.reduce((sum, p) => sum + (p.height * width) / p.width, 0) + gap * (pages.length - 1);
+  if (height > 30000 || width * height > 32_000_000)
+    throw new Error("Too many pages for one image. Export individual pages instead.");
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = Math.round(height);
@@ -84,7 +94,7 @@ export async function mergePdfs(files: File[]) {
   const { PDFDocument } = await pdfLib();
   const merged = await PDFDocument.create();
   for (const file of files) {
-    const src = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
+    const src = await PDFDocument.load(await file.arrayBuffer(), {});
     const copied = await merged.copyPages(src, src.getPageIndices());
     copied.forEach((p) => merged.addPage(p));
   }
@@ -93,14 +103,14 @@ export async function mergePdfs(files: File[]) {
 
 export async function pdfPageCount(file: File | Blob) {
   const { PDFDocument } = await pdfLib();
-  const doc = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
+  const doc = await PDFDocument.load(await file.arrayBuffer(), {});
   return doc.getPageCount();
 }
 
 /** Keep only the given zero-based page indices, in the order supplied. */
 export async function pickPages(file: File | Blob, indices: number[]) {
   const { PDFDocument } = await pdfLib();
-  const src = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
+  const src = await PDFDocument.load(await file.arrayBuffer(), {});
   const out = await PDFDocument.create();
   const copied = await out.copyPages(
     src,
@@ -113,7 +123,10 @@ export async function pickPages(file: File | Blob, indices: number[]) {
 /** Split into two documents at a page boundary (1-based page number). */
 export async function splitPdfAt(file: File, at: number) {
   const count = await pdfPageCount(file);
-  const cut = Math.min(Math.max(1, at), count - 1);
+  if (count < 2) throw new Error("Choose a PDF with at least two pages to split.");
+  if (!Number.isInteger(at) || at < 1 || at >= count)
+    throw new Error(`Split after a page between 1 and ${count - 1}.`);
+  const cut = at;
   const first = Array.from({ length: cut }, (_, i) => i);
   const second = Array.from({ length: count - cut }, (_, i) => cut + i);
   return [await pickPages(file, first), await pickPages(file, second)];
@@ -121,16 +134,20 @@ export async function splitPdfAt(file: File, at: number) {
 
 export async function rotatePdf(file: File | Blob, degrees: number) {
   const { PDFDocument, degrees: deg } = await pdfLib();
-  const doc = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
-  doc.getPages().forEach((page) => page.setRotation(deg((page.getRotation().angle + degrees) % 360)));
+  const doc = await PDFDocument.load(await file.arrayBuffer(), {});
+  doc
+    .getPages()
+    .forEach((page) => page.setRotation(deg((page.getRotation().angle + degrees) % 360)));
   return new Blob([new Uint8Array(await doc.save())], { type: "application/pdf" });
 }
 
 /** Recompress by rasterising at a lower scale/quality, then rebuilding the PDF. */
 export async function compressPdf(file: File, level: "low" | "medium" | "high" = "medium") {
-  const preset = { low: { scale: 1.6, quality: 0.85 }, medium: { scale: 1.2, quality: 0.7 }, high: { scale: 0.9, quality: 0.55 } }[level];
-  const pages = await pdfToImages(file, preset);
-  return imagesToPdf(pages, file.name.replace(/\.pdf$/i, ""), { size: "fit", margin: 0, searchableText: false });
+  const { PDFDocument } = await pdfLib();
+  const document = await PDFDocument.load(await file.arrayBuffer());
+  const bytes = await document.save({ useObjectStreams: true, addDefaultPage: false });
+  const optimized = new Blob([new Uint8Array(bytes)], { type: "application/pdf" });
+  return optimized.size < file.size ? optimized : file;
 }
 
 /** Password-protect a PDF by rebuilding it through the encrypting PDF writer. */
@@ -155,9 +172,12 @@ export async function unlockPdf(file: File, password: string) {
 }
 
 /** Extract the embedded text layer of a PDF, page by page. */
-export async function addPageNumbers(file: File | Blob, position: "bottom-center" | "bottom-right" = "bottom-center") {
+export async function addPageNumbers(
+  file: File | Blob,
+  position: "bottom-center" | "bottom-right" = "bottom-center",
+) {
   const { PDFDocument, StandardFonts, rgb } = await pdfLib();
-  const doc = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
+  const doc = await PDFDocument.load(await file.arrayBuffer(), {});
   const font = await doc.embedFont(StandardFonts.Helvetica);
   doc.getPages().forEach((page, i) => {
     const label = `${i + 1} / ${doc.getPageCount()}`;
@@ -181,7 +201,10 @@ export async function grayscalePdf(file: File) {
   const pages = await pdfToImages(file, { scale: 1.8, quality: 0.85 });
   const grey: RenderedPage[] = [];
   for (const page of pages) grey.push(await grayscaleImage(page.image));
-  return { blob: await imagesToPdf(grey, "Greyscale", { size: "fit", margin: 0, searchableText: false }), pages: grey };
+  return {
+    blob: await imagesToPdf(grey, "Greyscale", { size: "fit", margin: 0, searchableText: false }),
+    pages: grey,
+  };
 }
 
 export async function pdfText(file: File, password?: string) {

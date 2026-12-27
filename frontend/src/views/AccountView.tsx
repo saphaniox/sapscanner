@@ -113,7 +113,7 @@ export function AccountView() {
                 variant={plan.id === auth.user?.plan ? "secondary" : "default"}
                 disabled
               >
-                {plan.id === auth.user?.plan ? "Current plan" : "Checkout coming soon"}
+                {plan.id === auth.user?.plan ? "Current plan" : "Purchases unavailable"}
               </Button>
             </div>
           ))}

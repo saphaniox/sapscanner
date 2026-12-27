@@ -18,10 +18,7 @@ function makeCanvas(width: number, height: number) {
 }
 
 /** Solve the 8-parameter homography mapping dst rect -> src quad. */
-function homography(
-  src: Array<{ x: number; y: number }>,
-  dst: Array<{ x: number; y: number }>,
-) {
+function homography(src: Array<{ x: number; y: number }>, dst: Array<{ x: number; y: number }>) {
   const a: number[][] = [];
   const b: number[] = [];
   for (let i = 0; i < 4; i++) {

@@ -4,7 +4,7 @@ import viteReact from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import tsConfigPaths from "vite-tsconfig-paths";
+
 import { defineConfig } from "vite";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -15,13 +15,14 @@ export default defineConfig({
     port: 3000,
   },
   resolve: {
+    tsconfigPaths: true,
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
   },
   plugins: [
-    tsConfigPaths(),
     tanstackStart({
+      spa: { enabled: process.env["BUILD_ANDROID"] === "1" },
       server: {
         entry: "server",
       },

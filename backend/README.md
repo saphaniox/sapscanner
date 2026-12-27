@@ -25,7 +25,7 @@ backend app:
 ```sh
 DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DB_NAME
 AUTH_SECRET=change-this-to-a-long-random-secret
-FRONTEND_ORIGIN=https://your-frontend-domain.com
+FRONTEND_ORIGIN=https://sapscanner.vercel.app
 STORAGE_DIR=/app/storage
 JSON_LIMIT=25mb
 MAX_UPLOAD_BYTES=26214400
@@ -59,3 +59,5 @@ under `backend/data` and `backend/storage`.
 - `GET /api/storage/files`
 - `POST /api/storage/files`
 - `GET /api/storage/files/:id/content`
+
+See [Coolify deployment](COOLIFY.md) for Nixpacks/Railpack build settings, PostgreSQL, persistent storage, HTTPS and Android configuration.

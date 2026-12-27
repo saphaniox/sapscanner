@@ -1,3 +1,5 @@
+import { isNativeApp, shareNativeFile } from "./native";
+import { toast } from "sonner";
 import { DEFAULT_EXPORT_OPTIONS, type ExportOptions, type ScanDoc } from "@/models/types";
 import { newId } from "@/models/types";
 
@@ -10,6 +12,7 @@ const SIZES: Record<string, [number, number]> = {
 
 async function buildPdf(doc: ScanDoc, options: ExportOptions) {
   const { jsPDF } = await import("jspdf");
+  if (!doc.pages.length) throw new Error("Add at least one page before exporting.");
   const opts = { ...DEFAULT_EXPORT_OPTIONS, ...options };
   const pdf = new jsPDF({
     unit: "pt",
@@ -22,8 +25,7 @@ async function buildPdf(doc: ScanDoc, options: ExportOptions) {
 
   doc.pages.forEach((page, index) => {
     const landscape =
-      opts.orientation === "landscape" ||
-      (opts.orientation === "auto" && page.width > page.height);
+      opts.orientation === "landscape" || (opts.orientation === "auto" && page.width > page.height);
     const format =
       opts.size === "fit"
         ? ([page.width, page.height] as [number, number])
@@ -77,7 +79,7 @@ async function buildPdf(doc: ScanDoc, options: ExportOptions) {
 
 export async function exportPdf(doc: ScanDoc, options: ExportOptions = DEFAULT_EXPORT_OPTIONS) {
   const pdf = await buildPdf(doc, options);
-  pdf.save(`${sanitise(doc.title)}.pdf`);
+  await downloadBlob(pdf.output("blob"), `${sanitise(doc.title)}.pdf`);
 }
 
 /** A throwaway document wrapper so any image list can go through the PDF engine. */
@@ -110,7 +112,21 @@ export async function pdfBlob(doc: ScanDoc, options: ExportOptions = DEFAULT_EXP
   return pdf.output("blob") as Blob;
 }
 
-export function downloadBlob(blob: Blob, filename: string) {
+export async function downloadBlob(blob: Blob, filename: string) {
+  if (isNativeApp()) {
+    try {
+      const data = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(",")[1]!);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+      await shareNativeFile(data, sanitise(filename));
+    } catch {
+      toast.error("Could not share the file. Please try exporting again.");
+    }
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -121,6 +137,10 @@ export function downloadBlob(blob: Blob, filename: string) {
 
 /** Print any PDF blob through the browser print dialog. */
 export function printBlob(blob: Blob) {
+  if (isNativeApp()) {
+    void downloadBlob(blob, "document.pdf");
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const frame = document.createElement("iframe");
   frame.style.position = "fixed";
@@ -135,6 +155,12 @@ export function printBlob(blob: Blob) {
     frame.contentWindow?.print();
   };
   document.body.appendChild(frame);
+  const cleanup = () => {
+    frame.remove();
+    URL.revokeObjectURL(url);
+  };
+  frame.contentWindow?.addEventListener("afterprint", cleanup, { once: true });
+  window.setTimeout(cleanup, 120000);
 }
 
 /** Share the PDF through the native share sheet, falling back to download. */
@@ -142,42 +168,39 @@ export async function sharePdf(doc: ScanDoc, options: ExportOptions = DEFAULT_EX
   const pdf = await buildPdf(doc, options);
   const blob = pdf.output("blob");
   const file = new File([blob], `${sanitise(doc.title)}.pdf`, { type: "application/pdf" });
+  if (isNativeApp()) {
+    await downloadBlob(blob, file.name);
+    return true;
+  }
   const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
   if (nav.canShare?.({ files: [file] })) {
     await navigator.share({ files: [file], title: doc.title });
     return true;
   }
-  pdf.save(`${sanitise(doc.title)}.pdf`);
+  await downloadBlob(pdf.output("blob"), `${sanitise(doc.title)}.pdf`);
   return false;
 }
 
 export function downloadJson(data: unknown, name: string) {
-  const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `${sanitise(name)}.json`;
-  link.click();
-  URL.revokeObjectURL(url);
+  return downloadBlob(
+    new Blob([JSON.stringify(data)], { type: "application/json" }),
+    `${sanitise(name)}.json`,
+  );
 }
-
-export function downloadImage(dataUrl: string, name: string) {
-  const link = document.createElement("a");
-  link.href = dataUrl;
-  link.download = `${sanitise(name)}.jpg`;
-  link.click();
+export function imageFilename(name: string, mime: string) {
+  const ext = (
+    { "image/png": "png", "image/webp": "webp", "image/jpeg": "jpg" } as Record<string, string>
+  )[mime];
+  if (!ext) throw new Error("Unsupported image format");
+  return `${sanitise(name.replace(/\.(png|webp|jpe?g)$/i, ""))}.${ext}`;
 }
-
+export async function downloadImage(dataUrl: string, name: string) {
+  const blob = await (await fetch(dataUrl)).blob();
+  return downloadBlob(blob, imageFilename(name, blob.type));
+}
 export function downloadText(text: string, name: string) {
-  const blob = new Blob([text], { type: "text/plain" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `${sanitise(name)}.txt`;
-  link.click();
-  URL.revokeObjectURL(url);
+  return downloadBlob(new Blob([text], { type: "text/plain" }), `${sanitise(name)}.txt`);
 }
-
 function sanitise(name: string) {
   return name.replace(/[^\w\-. ]+/g, "").trim() || "sapscanner-document";
 }

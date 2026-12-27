@@ -15,7 +15,10 @@ export function ToolsView() {
   const found = searchTools(query);
 
   return (
-    <MobileShell title="Tools" subtitle="Everything you need to scan, convert, edit and secure documents">
+    <MobileShell
+      title="Tools"
+      subtitle="Everything you need to scan, convert, edit and secure documents"
+    >
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -54,7 +57,9 @@ export function ToolsView() {
       })}
 
       {found.length === 0 ? (
-        <p className="mt-10 text-center text-sm text-muted-foreground">No tools match that search.</p>
+        <p className="mt-10 text-center text-sm text-muted-foreground">
+          No tools match that search.
+        </p>
       ) : null}
 
       <ToolSheet tool={active} onClose={() => setActive(null)} />

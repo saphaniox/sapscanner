@@ -30,6 +30,8 @@ export function AdBanner({ placement }: { placement: AdPlacement }) {
     };
   }, []);
 
+  // No ad SDK is integrated yet; do not display consent or placeholder ads.
+  if (!hasNativeAdMobBridge()) return null;
   if (!shouldShowAds(user, config)) return null;
   if (!config?.placements.some((item) => item.id === placement)) return null;
   if (consent === "declined") return null;

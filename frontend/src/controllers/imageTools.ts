@@ -10,7 +10,11 @@ function canvasOf(w: number, h: number) {
 }
 
 function out(canvas: HTMLCanvasElement, quality = 0.92): Rendered {
-  return { image: canvas.toDataURL("image/jpeg", quality), width: canvas.width, height: canvas.height };
+  return {
+    image: canvas.toDataURL("image/jpeg", quality),
+    width: canvas.width,
+    height: canvas.height,
+  };
 }
 
 export async function fileToDataUrl(file: File) {
@@ -75,14 +79,23 @@ export async function timestampImage(image: string, label: string): Promise<Rend
   const pad = size * 0.5;
   const width = ctx.measureText(text).width;
   ctx.fillStyle = "rgba(0,0,0,0.45)";
-  ctx.fillRect(canvas.width - width - pad * 3, canvas.height - size - pad * 2.4, width + pad * 2, size + pad * 1.4);
+  ctx.fillRect(
+    canvas.width - width - pad * 3,
+    canvas.height - size - pad * 2.4,
+    width + pad * 2,
+    size + pad * 1.4,
+  );
   ctx.fillStyle = "#ffd166";
   ctx.fillText(text, canvas.width - width - pad * 2, canvas.height - pad * 1.4);
   return out(canvas);
 }
 
 /** Diagonal watermark across an image. */
-export async function watermarkImage(image: string, label: string, opacity = 0.18): Promise<Rendered> {
+export async function watermarkImage(
+  image: string,
+  label: string,
+  opacity = 0.18,
+): Promise<Rendered> {
   const img = await loadImage(image);
   const { canvas, ctx } = canvasOf(img.naturalWidth, img.naturalHeight);
   ctx.drawImage(img, 0, 0);

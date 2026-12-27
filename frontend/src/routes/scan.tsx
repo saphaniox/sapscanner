@@ -52,6 +52,10 @@ function ScanPageRoute() {
         setActive(prev.length);
         return [...prev, ...added];
       });
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Could not process this page. Please retry.",
+      );
     } finally {
       setBusy(false);
     }
@@ -63,6 +67,10 @@ function ScanPageRoute() {
     try {
       const next = await renderPage({ ...current, ...patch });
       setPages((prev) => prev.map((p, i) => (i === active ? next : p)));
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Could not process this page. Please retry.",
+      );
     } finally {
       setBusy(false);
     }
@@ -75,10 +83,18 @@ function ScanPageRoute() {
 
   async function save() {
     if (!pages.length) return;
-    const doc = createDoc(pages, title.trim() || undefined);
-    await saveDoc(doc);
-    toast.success("Document saved");
-    navigate({ to: "/doc/$docId", params: { docId: doc.id } });
+    if (busy) return;
+    setBusy(true);
+    try {
+      const doc = createDoc(pages, title.trim() || undefined);
+      await saveDoc(doc);
+      toast.success("Document saved");
+      await navigate({ to: "/doc/$docId", params: { docId: doc.id } });
+    } catch {
+      toast.error("Could not save your document. Check available device storage and retry.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   if (cameraOpen) {
